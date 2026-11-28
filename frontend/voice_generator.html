@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Voiceover Studio (Free)</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: #0b0e14;
+            color: #e2e8f0;
+            padding: 24px;
+        }
+        .box {
+            max-width: 820px;
+            margin: auto;
+            background: #121722;
+            border: 1px solid #233044;
+            border-radius: 12px;
+            padding: 22px;
+        }
+        .top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            border-bottom: 1px solid #222c3e;
+            padding-bottom: 12px;
+        }
+        .top h1 { margin: 0; font-size: 22px; color: #00d2ff; }
+        .btn-link {
+            background: #1c2433;
+            color: #9be7ff;
+            border: 1px solid #2f4259;
+            padding: 7px 14px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        label { display: block; font-size: 12.5px; color: #94a3b8; margin-bottom: 5px; font-weight: 600; }
+        select, textarea {
+            width: 100%;
+            background: #0a0e14;
+            color: #fff;
+            border: 1px solid #2c3a4d;
+            border-radius: 7px;
+            padding: 9px 10px;
+            font-size: 14px;
+        }
+        textarea { resize: vertical; min-height: 150px; line-height: 1.5; }
+        .voice-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .voice-row select { flex: 1; }
+        .preview-btn {
+            background: #1e293b;
+            color: #38bdf8;
+            border: 1px solid #38bdf866;
+            border-radius: 7px;
+            padding: 9px 12px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .preview-btn:hover { background: #0ea5e933; color: #fff; }
+        .preview-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .gen-btn {
+            width: 100%;
+            margin-top: 14px;
+            background: linear-gradient(90deg, #00b4db, #0083b0);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 13px;
+            font-size: 15.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .gen-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .result-box {
+            margin-top: 18px;
+            background: #0d121a;
+            border: 1px solid #26354a;
+            border-radius: 9px;
+            padding: 14px;
+            display: none;
+        }
+        audio { width: 100%; margin: 10px 0; }
+        .dl-btn {
+            display: inline-block;
+            background: #16a34a;
+            color: #fff;
+            padding: 9px 18px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 13.5px;
+        }
+    </style>
+</head>
+<body>
+<div class="box">
+    <div class="top">
+        <h1>🎙️ Free AI Voiceover Studio</h1>
+        <div style="display:flex; gap:8px;">
+            <a href="/auto_editor" class="btn-link">🎬 Timeline Editor</a>
+            <a href="/" class="btn-link">⬅ Dashboard</a>
+        </div>
+    </div>
+
+    <div class="grid">
+        <div style="grid-column: span 2;">
+            <label for="voiceSelect">Select Studio Voice</label>
+            <div class="voice-row">
+                <select id="voiceSelect">
+                    <optgroup label="🇺🇸 English (Storytelling)">
+                        <option value="en-US-AndrewNeural" selected>Andrew (Warm Male Storyteller)</option>
+                        <option value="en-US-ChristopherNeural">Christopher (Deep Male Narrator)</option>
+                        <option value="en-US-AvaNeural">Ava (Natural Female Storyteller)</option>
+                        <option value="en-US-BrianNeural">Brian (Calm Documentary Male)</option>
+                    </optgroup>
+                    <optgroup label="🇮🇳 Bengali (India)">
+                        <option value="bn-IN-BashkarNeural">Bashkar (Bengali Male)</option>
+                        <option value="bn-IN-TanishaaNeural">Tanishaa (Bengali Female)</option>
+                    </optgroup>
+                </select>
+                <button type="button" class="preview-btn" id="previewBtn" onclick="previewVoice()">🔊 Preview Voice</button>
+            </div>
+        </div>
+
+        <div>
+            <label for="rateSelect">Speaking Speed</label>
+            <select id="rateSelect">
+                <option value="-20%">Very Slow (-20%)</option>
+                <option value="-10%">Slow & Calm (-10%)</option>
+                <option value="+0%" selected>Normal (0%)</option>
+                <option value="+10%">Slightly Fast (+10%)</option>
+                <option value="+20%">Fast (+20%)</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="pitchSelect">Voice Pitch</label>
+            <select id="pitchSelect">
+                <option value="-6Hz">Deeper (-6Hz)</option>
+                <option value="-3Hz">Slightly Deep (-3Hz)</option>
+                <option value="+0Hz" selected>Normal (0Hz)</option>
+                <option value="+3Hz">Slightly Bright (+3Hz)</option>
+            </select>
+        </div>
+    </div>
+
+    <div>
+        <label for="scriptText">Paste Your Script (English or Bengali)</label>
+        <textarea id="scriptText" placeholder="Paste your story script here..."></textarea>
+    </div>
+
+    <button type="button" class="gen-btn" id="genBtn" onclick="generateVoice()">✨ Generate Free MP3 Voiceover</button>
+
+    <div class="result-box" id="resultBox">
+        <div style="color:#4ade80; font-weight:700; font-size:14px;">✅ Voiceover Ready!</div>
+        <audio id="audioPreview" controls></audio>
+        <a id="downloadLink" class="dl-btn" href="#" download>⬇️ Download MP3</a>
+    </div>
+</div>
+
+<script>
+    let sampleAudio = null;
+
+    async function previewVoice() {
+        const voice = document.getElementById('voiceSelect').value;
+        const rate = document.getElementById('rateSelect').value;
+        const pitch = document.getElementById('pitchSelect').value;
+        const btn = document.getElementById('previewBtn');
+
+        if (sampleAudio) {
+            sampleAudio.pause();
+            sampleAudio = null;
+        }
+
+        const sampleText = voice.startsWith('bn-')
+            ? 'নমস্কার, এটি আপনার নির্বাচিত ভয়েসের একটি প্রিভিউ।'
+            : 'Hello! This is a quick preview of the voice you have selected.';
+
+        btn.disabled = true;
+        btn.innerText = '⏳ Loading...';
+
+        try {
+            const resp = await fetch('/generate_voice', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: sampleText, voice, rate, pitch })
+            });
+            const data = await resp.json();
+            if (data.status === 'success') {
+                sampleAudio = new Audio(data.audio_url);
+                btn.innerText = '🔊 Playing...';
+                sampleAudio.play();
+                sampleAudio.onended = () => {
+                    btn.disabled = false;
+                    btn.innerText = '🔊 Preview Voice';
+                };
+            } else {
+                alert('❌ Preview Error: ' + data.message);
+                btn.disabled = false;
+                btn.innerText = '🔊 Preview Voice';
+            }
+        } catch (err) {
+            alert('❌ Network Error: ' + err.message);
+            btn.disabled = false;
+            btn.innerText = '🔊 Preview Voice';
+        }
+    }
+
+    async function generateVoice() {
+        const text = document.getElementById('scriptText').value.trim();
+        if (!text) { alert('⚠️ Please paste your script first!'); return; }
+
+        const btn = document.getElementById('genBtn');
+        btn.disabled = true;
+        btn.innerText = '⏳ Generating AI Voice...';
+
+        try {
+            const resp = await fetch('/generate_voice', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    text: text,
+                    voice: document.getElementById('voiceSelect').value,
+                    rate: document.getElementById('rateSelect').value,
+                    pitch: document.getElementById('pitchSelect').value
+                })
+            });
+            const data = await resp.json();
+            if (data.status === 'success') {
+                const player = document.getElementById('audioPreview');
+                player.src = data.audio_url;
+                player.play();
+
+                const dl = document.getElementById('downloadLink');
+                dl.href = data.audio_url;
+                dl.download = data.filename;
+
+                document.getElementById('resultBox').style.display = 'block';
+            } else {
+                alert('❌ Error: ' + data.message);
+            }
+        } catch (err) {
+            alert('❌ Network Error: ' + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerText = '✨ Generate Free MP3 Voiceover';
+        }
+    }
+</script>
+</body>
+</html>
