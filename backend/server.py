@@ -1,27 +1,42 @@
-import os
-import subprocess
-import json
-import shutil
+import asyncio
 import datetime
-import time
+import json
+import os
 import re
-from flask import Flask, request, send_file, jsonify
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+
+import edge_tts
+from flask import Flask, jsonify, request, send_file
 from youtube_transcript_api import YouTubeTranscriptApi
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FRONTEND_DIR = os.path.abspath(os.path.join(BASE_DIR, '../frontend'))
-UPLOAD_FOLDER = os.path.abspath(os.path.join(BASE_DIR, '../upload'))
+
+# Use local upload folder; fallback to /tmp if cloud container restricts /app writes
+DEFAULT_UPLOAD_FOLDER = os.path.abspath(os.path.join(BASE_DIR, '../upload'))
+try:
+    os.makedirs(DEFAULT_UPLOAD_FOLDER, exist_ok=True)
+    test_file = os.path.join(DEFAULT_UPLOAD_FOLDER, '.write_test')
+    with open(test_file, 'w') as f:
+        f.write('ok')
+    os.remove(test_file)
+    UPLOAD_FOLDER = DEFAULT_UPLOAD_FOLDER
+except Exception:
+    UPLOAD_FOLDER = os.path.join(tempfile.gettempdir(), 'ai_video_studio_upload')
+
 TEMP_FOLDER = os.path.join(UPLOAD_FOLDER, 'temp')
 PROJECTS_FOLDER = os.path.join(UPLOAD_FOLDER, 'projects')
 TRIMMED_DIR = os.path.join(UPLOAD_FOLDER, 'trimmed')
 
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-os.makedirs(TEMP_FOLDER, exist_ok=True)
-os.makedirs(PROJECTS_FOLDER, exist_ok=True)
-os.makedirs(TRIMMED_DIR, exist_ok=True)
+for folder_path in (UPLOAD_FOLDER, TEMP_FOLDER, PROJECTS_FOLDER, TRIMMED_DIR):
+    os.makedirs(folder_path, exist_ok=True)
 
 app = Flask(__name__, static_folder=FRONTEND_DIR, static_url_path='/')
-app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024 * 1024  # 2GB for long multi-scene videos
+app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024 * 1024  # 2GB max upload
 
 
 @app.after_request
@@ -56,6 +71,7 @@ SUCCESS_HTML = """
         <video width="100%" controls autoplay style="border-radius: 8px; outline: none; background: #000; box-shadow: 0 4px 15px rgba(0,0,0,0.5);">
             <source src="{preview_link}" type="video/mp4">
         </video>
+        <p style="color:#94a3b8; font-size:12px; margin-bottom:0;">⏳ Note: Generated files are automatically deleted from the server after 15 minutes. Please download now.</p>
     </div>
     <br><a href='{download_link}' class='download-btn'>⬇️ Download MP4 Video</a>
     <br><a href='{back_link}' class='back-link'>⬅ Go Back</a>
@@ -153,7 +169,7 @@ def build_srt_file(mode, lang, audio_path, offset_sec, custom_text, srt_path):
 
 
 def build_mixed_audio(
-    voice_path, bgm_paths, sfx_path,
+    voice_path, bgm_paths, sfx_paths,
     voice_vol, bgm_vol, bgm_dur, bgm_start,
     fade_in, fade_out, sfx_start, sfx_vol,
     total_dur, out_audio
@@ -206,14 +222,24 @@ def build_mixed_audio(
         filters[-1] = filters[-1] + ",".join(bgm_ops)
         mix_inputs.append("[a_bgm]")
 
-    if sfx_path and os.path.exists(sfx_path):
-        cmd.extend(['-i', sfx_path])
+    valid_sfxs = [sp for sp in (sfx_paths or []) if sp and os.path.exists(sp)]
+    if valid_sfxs:
         delay_ms = max(0, int(round(sfx_start * 1000)))
-        filters.append(
-            f"[{next_idx}:a]adelay={delay_ms}:all=1,volume={sfx_vol},aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[a_sfx]"
-        )
-        mix_inputs.append("[a_sfx]")
-        next_idx += 1
+        sfx_labels = []
+        for idx_s, sp in enumerate(valid_sfxs):
+            cmd.extend(['-i', sp])
+            lbl = f"[a_sfx_{idx_s}]"
+            filters.append(
+                f"[{next_idx}:a]adelay={delay_ms}:all=1,volume={sfx_vol},aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo{lbl}"
+            )
+            sfx_labels.append(lbl)
+            next_idx += 1
+
+        if len(sfx_labels) == 1:
+            mix_inputs.append(sfx_labels[0])
+        else:
+            filters.append(f"{''.join(sfx_labels)}amix=inputs={len(sfx_labels)}:duration=longest:dropout_transition=2[a_sfx_all]")
+            mix_inputs.append("[a_sfx_all]")
 
     if len(mix_inputs) == 1:
         cmd.extend([
@@ -234,6 +260,8 @@ def build_mixed_audio(
 
     subprocess.run(cmd, check=True)
 
+
+# ------------------- PAGE ROUTES -------------------
 
 @app.route('/')
 def home():
@@ -260,6 +288,13 @@ def trimmer_page():
     return send_file(os.path.join(FRONTEND_DIR, 'trimmer.html'))
 
 
+@app.route('/voice_generator')
+def voice_generator_page():
+    return send_file(os.path.join(FRONTEND_DIR, 'voice_generator.html'))
+
+
+# ------------------- TOOL ROUTES -------------------
+
 @app.route('/do_trim', methods=['POST'])
 def do_trim():
     file = request.files.get('media_file')
@@ -270,10 +305,10 @@ def do_trim():
         return "No file selected!", 400
 
     safe_name = os.path.basename(file.filename)
-    input_path = os.path.join(TEMP_FOLDER, f"in_{safe_name}")
+    input_path = os.path.join(TEMP_FOLDER, f"in_{int(time.time())}_{safe_name}")
     file.save(input_path)
 
-    duration = end - start
+    duration = max(0.1, end - start)
     out_name = f"trimmed_{int(time.time())}_{safe_name}"
     out_path = os.path.join(TRIMMED_DIR, out_name)
 
@@ -282,7 +317,7 @@ def do_trim():
         subprocess.run(cmd, check=True)
         return send_file(out_path, as_attachment=True)
     except Exception as e:
-        return f"Error cutting media: {str(e)}"
+        return f"Error cutting media: {str(e)}", 500
 
 
 @app.route('/transcribe_link', methods=['POST'])
@@ -305,13 +340,120 @@ def transcribe_link():
                 'content': full_text,
                 'summary': summary
             })
-        else:
-            return jsonify({'status': 'error', 'message': 'Please provide a valid YouTube link.'})
+        return jsonify({'status': 'error', 'message': 'Please provide a valid YouTube link.'})
     except Exception:
         return jsonify({
             'status': 'error',
             'message': 'Could not fetch transcript for this video. (Subtitles might be disabled).'
         })
+
+
+@app.route('/transcribe_media', methods=['POST'])
+def transcribe_media():
+    url = (request.form.get('url') or '').strip()
+    lang = (request.form.get('language') or 'en').strip()
+    image_files = request.files.getlist('images')
+    video_files = request.files.getlist('videos')
+
+    report_parts = []
+    combined_parts = []
+    any_success = False
+
+    if url:
+        try:
+            if 'youtube.com' in url or 'youtu.be' in url:
+                video_id = extract_youtube_id(url)
+                if not video_id:
+                    report_parts.append(f"[Link] Invalid YouTube URL: {url}")
+                else:
+                    transcript_list = YouTubeTranscriptApi.get_transcript(video_id, languages=[lang, 'en', 'hi', 'bn'])
+                    yt_text = " ".join([item['text'] for item in transcript_list]).strip()
+                    if yt_text:
+                        report_parts.append(f"[YouTube Link Transcript]\n{yt_text}")
+                        combined_parts.append(yt_text)
+                        any_success = True
+                    else:
+                        report_parts.append("[YouTube Link] Transcript was empty.")
+            else:
+                report_parts.append(f"[Link] Currently direct link transcript supports YouTube URLs: {url}")
+        except Exception as e:
+            report_parts.append(f"[YouTube Link Error] {str(e)}")
+
+    whisper_model = None
+    for vf in video_files:
+        if vf and vf.filename:
+            safe_vid = os.path.basename(vf.filename)
+            vid_path = os.path.join(TEMP_FOLDER, f"tr_vid_{int(time.time())}_{safe_vid}")
+            wav_path = os.path.join(TEMP_FOLDER, f"tr_aud_{int(time.time())}_{os.path.splitext(safe_vid)[0]}.wav")
+            try:
+                vf.save(vid_path)
+                subprocess.run(
+                    ['ffmpeg', '-y', '-i', vid_path, '-ac', '1', '-ar', '16000', '-vn', wav_path],
+                    check=True,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL
+                )
+                if whisper_model is None:
+                    from faster_whisper import WhisperModel
+                    whisper_model = WhisperModel("base", device="cpu", compute_type="int8")
+
+                segments, _ = whisper_model.transcribe(wav_path, language=lang)
+                vid_text = " ".join([(seg.text or "").strip() for seg in segments if (seg.text or "").strip()]).strip()
+                if vid_text:
+                    report_parts.append(f"[Video: {safe_vid}]\n{vid_text}")
+                    combined_parts.append(vid_text)
+                    any_success = True
+                else:
+                    report_parts.append(f"[Video: {safe_vid}] No clear speech detected.")
+            except Exception as e:
+                report_parts.append(f"[Video Error: {safe_vid}] {str(e)}")
+            finally:
+                for p in (vid_path, wav_path):
+                    if os.path.exists(p):
+                        try:
+                            os.remove(p)
+                        except Exception:
+                            pass
+
+    for img_f in image_files:
+        if img_f and img_f.filename:
+            safe_img = os.path.basename(img_f.filename)
+            img_path = os.path.join(TEMP_FOLDER, f"tr_img_{int(time.time())}_{safe_img}")
+            try:
+                img_f.save(img_path)
+                extracted_img_text = ""
+                try:
+                    from PIL import Image
+                    import pytesseract
+                    with Image.open(img_path) as im:
+                        extracted_img_text = (pytesseract.image_to_string(im) or "").strip()
+                except Exception:
+                    extracted_img_text = ""
+
+                if extracted_img_text:
+                    report_parts.append(f"[Image OCR: {safe_img}]\n{extracted_img_text}")
+                    combined_parts.append(extracted_img_text)
+                    any_success = True
+                else:
+                    report_parts.append(f"[Image Attached: {safe_img}] Attached successfully (no text detected or OCR package not installed).")
+                    any_success = True
+            except Exception as e:
+                report_parts.append(f"[Image Error: {safe_img}] {str(e)}")
+            finally:
+                if os.path.exists(img_path):
+                    try:
+                        os.remove(img_path)
+                    except Exception:
+                        pass
+
+    if not report_parts:
+        return jsonify({'status': 'error', 'message': 'Nothing to transcribe.'}), 400
+
+    return jsonify({
+        'status': 'success' if any_success else 'partial',
+        'report_text': "\n\n".join(report_parts),
+        'combined_text': "\n\n".join(combined_parts)
+    })
 
 
 @app.route('/generate_story', methods=['POST'])
@@ -352,7 +494,10 @@ def upload_files():
     audios = request.files.getlist('audio')
     media_files = request.files.getlist('media_files')
     bgm_files = request.files.getlist('bgm_files')
-    sfx_file = request.files.get('sfx_file')
+    sfx_files = request.files.getlist('sfx_files')
+    single_sfx = request.files.get('sfx_file')
+    if not sfx_files and single_sfx and single_sfx.filename:
+        sfx_files = [single_sfx]
 
     if not audios or audios[0].filename == '':
         return ERROR_HTML.format(message="Audio file missing!", details="", back_link="/auto_editor")
@@ -360,7 +505,7 @@ def upload_files():
     audio_paths = []
     for i, a in enumerate(audios):
         if a.filename:
-            ap = os.path.join(UPLOAD_FOLDER, f'audio_{i}_{a.filename}')
+            ap = os.path.join(UPLOAD_FOLDER, f'audio_{i}_{os.path.basename(a.filename)}')
             a.save(ap)
             audio_paths.append(ap)
 
@@ -386,18 +531,47 @@ def upload_files():
             bf.save(bp)
             bgm_paths.append(bp)
 
-    sfx_path = None
-    if sfx_file and sfx_file.filename:
-        sfx_path = os.path.join(TEMP_FOLDER, f"sfx_{os.path.basename(sfx_file.filename)}")
-        sfx_file.save(sfx_path)
+    sfx_paths = []
+    for i, sf in enumerate(sfx_files):
+        if sf and sf.filename:
+            sp = os.path.join(TEMP_FOLDER, f"sfx_{i}_{os.path.basename(sf.filename)}")
+            sf.save(sp)
+            sfx_paths.append(sp)
 
     media_items = []
-    for mf in media_files:
+    for idx, mf in enumerate(media_files):
         if mf.filename:
-            path = os.path.join(UPLOAD_FOLDER, mf.filename)
+            safe_mf = os.path.basename(mf.filename)
+            path = os.path.join(UPLOAD_FOLDER, f"{idx}_{safe_mf}")
             mf.save(path)
-            type_str = 'video' if mf.mimetype.startswith('video') else 'image'
-            media_items.append({'path': path, 'type': type_str, 'name': mf.filename})
+            type_str = 'video' if (mf.mimetype or '').startswith('video') else 'image'
+
+            s_raw = (request.form.get(f'start_{idx}') or '').strip()
+            e_raw = (request.form.get(f'end_{idx}') or '').strip()
+            d_raw = (request.form.get(f'duration_{idx}') or '').strip()
+
+            start_t = float(s_raw) if s_raw else None
+            end_t = float(e_raw) if e_raw else None
+            custom_dur = None
+            if start_t is not None and end_t is not None and end_t > start_t:
+                custom_dur = end_t - start_t
+            elif d_raw:
+                try:
+                    val = float(d_raw)
+                    if val > 0:
+                        custom_dur = val
+                except Exception:
+                    pass
+
+            media_items.append({
+                'path': path,
+                'type': type_str,
+                'name': safe_mf,
+                'start': start_t,
+                'end': end_t,
+                'custom_dur': custom_dur,
+                'effect': request.form.get(f'effect_{idx}', 'auto')
+            })
 
     if not media_items:
         return ERROR_HTML.format(message="No media uploaded!", details="", back_link="/auto_editor")
@@ -411,35 +585,35 @@ def upload_files():
     max_video_dur = float(request.form.get('max_video_duration', 0) or 0)
     target_duration = min(raw_audio_duration, max_video_dur) if max_video_dur > 0 else raw_audio_duration
 
-    custom_durations = {}
-    total_custom_time = 0.0
-    for idx, item in enumerate(media_items):
-        dur_val = request.form.get(f'duration_{idx}')
-        if dur_val and dur_val.strip():
-            try:
-                val = float(dur_val)
-                if val > 0:
-                    custom_durations[idx] = val
-                    total_custom_time += val
-            except Exception:
-                pass
-
+    total_custom_time = sum(item['custom_dur'] for item in media_items if item['custom_dur'])
+    auto_count = sum(1 for item in media_items if not item['custom_dur'])
     remaining_time = max(0.0, target_duration - total_custom_time)
-    auto_count = len(media_items) - len(custom_durations)
     auto_duration = remaining_time / auto_count if auto_count > 0 else 0.0
 
     clip_paths = []
     clip_durations = []
+    current_timeline_sec = 0.0
 
     try:
         for idx, item in enumerate(media_items):
+            if item['start'] is not None and item['start'] > current_timeline_sec + 0.05:
+                gap_dur = item['start'] - current_timeline_sec
+                gap_clip = os.path.join(TEMP_FOLDER, f"gap_{idx}.mp4")
+                subprocess.run([
+                    'ffmpeg', '-y', '-f', 'lavfi', '-i', f"color=c=black:s={out_w}x{out_h}:r=30",
+                    '-t', str(gap_dur), '-c:v', 'libx264', '-preset', 'fast', '-pix_fmt', 'yuv420p', gap_clip
+                ], check=True)
+                clip_paths.append(gap_clip)
+                clip_durations.append(gap_dur)
+                current_timeline_sec += gap_dur
+
             out_clip = os.path.join(TEMP_FOLDER, f"clip_{idx}.mp4")
-            item_duration = custom_durations.get(idx, auto_duration)
+            item_duration = item['custom_dur'] if item['custom_dur'] else auto_duration
             if item_duration <= 0:
                 item_duration = 1.0
 
             frames = max(1, int(round(item_duration * 30)))
-            effect = request.form.get(f'effect_{idx}', 'auto')
+            effect = item['effect']
 
             base_scale = f"scale={hi_w}:{hi_h}:force_original_aspect_ratio=decrease,pad={hi_w}:{hi_h}:(ow-iw)/2:(oh-ih)/2"
             norm_scale = f"scale={out_w}:{out_h}:force_original_aspect_ratio=decrease,pad={out_w}:{out_h}:(ow-iw)/2:(oh-ih)/2"
@@ -462,14 +636,11 @@ def upload_files():
                     vf = f"{base_scale},{pan_right_vf},setsar=1"
                 elif effect == 'fade_in_out':
                     vf = f"{norm_scale},fade=t=in:st=0:d=1,fade=t=out:st={fade_out_start}:d=1,setsar=1"
-                elif effect == 'blur':
-                    vf = f"{base_scale},{zoom_in_vf},boxblur=10:2,setsar=1"
                 elif effect == 'bw':
                     vf = f"{norm_scale},hue=s=0,setsar=1"
                 else:
                     kb_effects = [zoom_in_vf, pan_right_vf, zoom_out_vf, pan_left_vf]
-                    kb_vf = kb_effects[idx % 4]
-                    vf = f"{base_scale},{kb_vf},setsar=1"
+                    vf = f"{base_scale},{kb_effects[idx % 4]},setsar=1"
 
                 cmd = [
                     'ffmpeg', '-y', '-loop', '1', '-i', item['path'],
@@ -482,8 +653,6 @@ def upload_files():
                     vf = f"{norm_scale},hue=s=0,setsar=1"
                 elif effect == 'fade_in_out':
                     vf = f"{norm_scale},fade=t=in:st=0:d=1,fade=t=out:st={fade_out_start}:d=1,setsar=1"
-                elif effect == 'blur':
-                    vf = f"{norm_scale},boxblur=10:2,setsar=1"
                 else:
                     vf = f"{norm_scale},setsar=1"
 
@@ -496,7 +665,9 @@ def upload_files():
 
             subprocess.run(cmd, check=True)
             clip_paths.append(out_clip)
-            clip_durations.append(get_media_duration(out_clip, fallback=item_duration))
+            actual_d = get_media_duration(out_clip, fallback=item_duration)
+            clip_durations.append(actual_d)
+            current_timeline_sec += actual_d
 
         merged_video_path = os.path.join(TEMP_FOLDER, 'merged_video.mp4')
         trans_type = request.form.get('transition_type', 'none')
@@ -551,7 +722,7 @@ def upload_files():
         sfx_vol = float(request.form.get('sfx_vol', 0.8) or 0.8)
 
         build_mixed_audio(
-            final_audio_path, bgm_paths, sfx_path,
+            final_audio_path, bgm_paths, sfx_paths,
             voice_vol, bgm_vol, bgm_dur, bgm_start,
             audio_fade_in, audio_fade_out, sfx_start, sfx_vol,
             target_duration, mixed_audio_path
@@ -607,14 +778,85 @@ def upload_files():
 
 @app.route('/download')
 def download():
-    return send_file(os.path.join(UPLOAD_FOLDER, 'final_video.mp4'), as_attachment=True)
+    path = os.path.join(UPLOAD_FOLDER, 'final_video.mp4')
+    if not os.path.exists(path):
+        return ERROR_HTML.format(
+            message="File Expired",
+            details="This video was automatically deleted after 15 minutes.",
+            back_link="/auto_editor"
+        ), 404
+    return send_file(path, as_attachment=True)
 
 
 @app.route('/preview_auto')
 def preview_auto():
-    return send_file(os.path.join(UPLOAD_FOLDER, 'final_video.mp4'))
+    path = os.path.join(UPLOAD_FOLDER, 'final_video.mp4')
+    if not os.path.exists(path):
+        return "Video expired and deleted after 15 minutes.", 404
+    return send_file(path)
+
+
+@app.route('/generate_voice', methods=['POST'])
+def generate_voice():
+    data = request.json or {}
+    text = (data.get('text') or '').strip()
+    voice = data.get('voice', 'en-US-AndrewNeural')
+    rate = data.get('rate', '+0%')
+    pitch = data.get('pitch', '+0Hz')
+
+    if not text:
+        return jsonify({'status': 'error', 'message': 'Script is empty!'}), 400
+
+    out_name = f"voice_{int(time.time() * 1000)}.mp3"
+    out_path = os.path.join(UPLOAD_FOLDER, out_name)
+
+    try:
+        async def _run():
+            communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
+            await communicate.save(out_path)
+
+        asyncio.run(_run())
+        return jsonify({
+            'status': 'success',
+            'audio_url': f'/get_voice/{out_name}',
+            'filename': out_name
+        })
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+
+@app.route('/get_voice/<filename>')
+def get_voice(filename):
+    safe_name = os.path.basename(filename)
+    path = os.path.join(UPLOAD_FOLDER, safe_name)
+    if not os.path.exists(path):
+        return "Audio expired and deleted after 15 minutes.", 404
+    return send_file(path)
+
+
+# ------------------- 15-MINUTE AUTO CLEANUP -------------------
+
+def auto_cleanup_files():
+    while True:
+        now = time.time()
+        cutoff = 15 * 60  # 15 minutes
+        for folder in (UPLOAD_FOLDER, TEMP_FOLDER, TRIMMED_DIR, PROJECTS_FOLDER):
+            if not os.path.exists(folder):
+                continue
+            for fname in os.listdir(folder):
+                fpath = os.path.join(folder, fname)
+                if os.path.isfile(fpath) and (now - os.path.getmtime(fpath)) > cutoff:
+                    try:
+                        os.remove(fpath)
+                    except Exception:
+                        pass
+        time.sleep(180)  # Check every 3 minutes
+
+
+threading.Thread(target=auto_cleanup_files, daemon=True).start()
 
 
 if __name__ == '__main__':
-    print("🚀 AI Video Studio with Backend Storage is running on Port 5001!")
-    app.run(host='0.0.0.0', debug=True, threaded=True, port=5001)
+    port = int(os.environ.get('PORT', 7860))
+    print(f"🚀 AI Video Studio is running on Port {port}!")
+    app.run(host='0.0.0.0', debug=False, threaded=True, port=port)
