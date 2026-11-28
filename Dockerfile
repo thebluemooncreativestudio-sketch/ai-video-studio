@@ -1,14 +1,12 @@
-FROM python:3.9-slim
+FROM python:3.12-slim
 
-RUN apt-get update && apt-get install -y ffmpeg
+RUN apt-get update && apt-get install -y ffmpeg && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY . /app
-
+COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-RUN mkdir -p upload/temp upload/projects upload/trimmed
+COPY . .
 
 EXPOSE 7860
-
-CMD ["gunicorn", "-b", "0.0.0.0:7860", "--timeout", "600", "backend.server:app"]
+CMD ["python", "backend/server.py"]
