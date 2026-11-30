@@ -3,1016 +3,726 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Video Studio - Timeline Editor</title>
+    <title>AI Video Studio - Pro Video Editor</title>
     <style>
+        * { box-sizing: border-box; }
         body {
             margin: 0;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #0a0a0a;
-            color: #ffffff;
-            padding: 25px;
-        }
-        .studio-wrap {
-            max-width: 1140px;
-            margin: auto;
-            background: rgba(18, 20, 28, 0.94);
-            border: 1px solid rgba(0, 210, 255, 0.3);
-            border-radius: 16px;
-            padding: 25px;
-            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.7);
-        }
-        .top-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-        h1 {
-            margin: 0;
-            color: #00d2ff;
-            font-size: 26px;
-        }
-        .nav-link {
-            color: #99f2c8;
-            text-decoration: none;
-            font-weight: bold;
-            border: 1px solid rgba(153, 242, 200, 0.35);
-            padding: 8px 14px;
-            border-radius: 8px;
-        }
-        .upload-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 16px;
-            margin-bottom: 22px;
-        }
-        .upload-box {
-            background: #131722;
-            border: 1px dashed rgba(0, 210, 255, 0.45);
-            border-radius: 12px;
-            padding: 15px;
-        }
-        .upload-box label {
-            display: block;
-            font-weight: bold;
-            color: #00d2ff;
-            margin-bottom: 8px;
-            font-size: 14px;
-        }
-        .upload-box input[type="file"] {
-            width: 100%;
-            color: #ddd;
-            font-size: 13px;
-        }
-        .panel-box {
-            background: #0d1017;
-            border: 1px solid #262d3d;
-            border-radius: 12px;
-            padding: 18px;
-            margin-bottom: 20px;
-        }
-        .panel-box h3 {
-            margin: 0 0 12px;
-            color: #00d2ff;
-            font-size: 16px;
-        }
-        .preview-layout {
-            display: grid;
-            grid-template-columns: minmax(260px, 440px) 1fr;
-            gap: 18px;
-            align-items: start;
-        }
-        @media (max-width: 820px) {
-            .preview-layout {
-                grid-template-columns: 1fr;
-            }
-        }
-        .preview-frame-outer {
-            background: #141925;
-            border: 1px solid #2e3952;
-            border-radius: 10px;
-            padding: 12px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 220px;
-        }
-        .preview-stage {
-            position: relative;
-            background: #000000;
-            border: 2px solid rgba(0, 210, 255, 0.45);
-            border-radius: 8px;
-            overflow: hidden;
-            width: 100%;
-            max-width: 400px;
-            aspect-ratio: 16 / 9;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .preview-stage.ratio-9-16 {
-            max-width: 210px;
-            aspect-ratio: 9 / 16;
-        }
-        .preview-stage.ratio-1-1 {
-            max-width: 300px;
-            aspect-ratio: 1 / 1;
-        }
-        .preview-stage img,
-        .preview-stage video {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            transition: transform 0.4s ease, filter 0.3s ease;
-        }
-        .preview-badge {
-            position: absolute;
-            top: 8px;
-            left: 8px;
-            background: rgba(10, 12, 18, 0.82);
-            color: #ffde00;
-            font-size: 11px;
-            font-weight: bold;
-            padding: 4px 8px;
-            border-radius: 6px;
-            border: 1px solid rgba(255, 222, 0, 0.35);
-        }
-        .preview-controls-col {
+            background: #0b0e14;
+            color: #e2e8f0;
+            min-height: 100vh;
             display: flex;
             flex-direction: column;
-            gap: 12px;
         }
-        .btn-row {
+
+        .topbar {
+            height: 52px;
+            background: #121722;
+            border-bottom: 1px solid #232d3f;
             display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 18px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+        .brand { font-size: 17px; font-weight: 700; color: #00d2ff; display: flex; align-items: center; gap: 8px; }
+        .top-actions { display: flex; align-items: center; gap: 10px; }
+        .btn-back {
+            background: #1c2433;
+            color: #cbd5e1;
+            border: 1px solid #303e54;
+            padding: 7px 14px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .btn-export {
+            background: linear-gradient(90deg, #00b4db, #0083b0);
+            color: #fff;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-export:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .upper-area {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 12px;
+            padding: 12px;
+            min-height: 290px;
+        }
+        @media (max-width: 900px) { .upper-area { grid-template-columns: 1fr; } }
+
+        .monitor-box {
+            background: #111620;
+            border: 1px solid #222c3e;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .monitor-header {
+            padding: 7px 12px;
+            background: #161d2b;
+            border-bottom: 1px solid #222c3e;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12.5px;
+            color: #94a3b8;
+        }
+        .monitor-stage {
+            height: 220px;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .monitor-stage img, .monitor-stage video {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        .monitor-empty {
+            color: #64748b;
+            font-size: 13px;
+            text-align: center;
+            padding: 15px;
+        }
+        .audio-player-bar {
+            background: #151c28;
+            border-top: 1px solid #222c3e;
+            padding: 7px 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .time-badge {
+            background: #00d2ff22;
+            color: #00d2ff;
+            border: 1px solid #00d2ff55;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 13.5px;
+            font-weight: 700;
+            min-width: 68px;
+            text-align: center;
+        }
+        .audio-player-bar audio { flex: 1; height: 30px; }
+
+        .inspector-box {
+            background: #111620;
+            border: 1px solid #222c3e;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .tabs-header {
+            display: flex;
+            background: #161d2b;
+            border-bottom: 1px solid #222c3e;
+        }
+        .tab-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            color: #94a3b8;
+            padding: 9px 6px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+        .tab-btn.active { color: #00d2ff; border-bottom-color: #00d2ff; background: #1c2536; }
+        .tab-content {
+            padding: 12px;
+            overflow-y: auto;
+            flex: 1;
+            display: none;
+        }
+        .tab-content.active { display: block; }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+        }
+        .field label { display: block; font-size: 11.5px; color: #94a3b8; margin-bottom: 3px; }
+        .field input, .field select, .field textarea {
+            width: 100%;
+            background: #0a0e14;
+            color: #fff;
+            border: 1px solid #2b384d;
+            border-radius: 5px;
+            padding: 6px 8px;
+            font-size: 12.5px;
+        }
+
+        .timeline-area {
+            flex: 1;
+            background: #0e131b;
+            border-top: 2px solid #233044;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+            gap: 10px;
+        }
+        .track-row {
+            display: flex;
+            background: #131a26;
+            border: 1px solid #233044;
+            border-radius: 8px;
+            min-height: 62px;
+            overflow: hidden;
+        }
+        @media (max-width: 700px) {
+            .track-row { flex-direction: column; }
+            .track-header { width: 100% !important; min-width: 100% !important; border-right: none !important; border-bottom: 1px solid #27354a; }
+        }
+        .track-header {
+            width: 175px;
+            min-width: 175px;
+            background: #182130;
+            border-right: 1px solid #27354a;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            gap: 7px;
+        }
+        .track-title { font-size: 12.5px; font-weight: 700; color: #e2e8f0; }
+        .plus-btn-row { display: flex; gap: 5px; flex-wrap: wrap; }
+        .plus-btn {
+            background: #0ea5e922;
+            color: #38bdf8;
+            border: 1px solid #38bdf866;
+            border-radius: 5px;
+            padding: 4px 8px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .plus-btn:hover { background: #0ea5e944; color: #fff; }
+        .plus-btn.img-btn { color: #fbbf24; border-color: #fbbf2466; background: #fbbf241a; }
+        .plus-btn.img-btn:hover { background: #fbbf2433; }
+
+        .track-lane {
+            flex: 1;
+            display: flex;
+            align-items: center;
             flex-wrap: wrap;
             gap: 8px;
-        }
-        .mini-btn {
-            background: #1b2436;
-            color: #ffffff;
-            border: 1px solid #394b70;
-            border-radius: 8px;
-            padding: 8px 14px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .mini-btn:hover {
-            border-color: #00d2ff;
-            color: #00d2ff;
-        }
-        .mini-btn.primary {
-            background: linear-gradient(90deg, #00d2ff, #3a7bd5);
-            border: none;
-            color: #ffffff;
-        }
-        .preview-status {
-            background: #141925;
-            border: 1px solid #283248;
-            border-radius: 8px;
-            padding: 10px 12px;
-            font-size: 13px;
-            color: #d7e3ff;
-        }
-        .timeline-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 14px;
-        }
-        .track-label {
-            font-size: 12px;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            margin-bottom: 8px;
-            color: #a9b4cc;
-        }
-        .audio-track {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            min-height: 50px;
-            background: #141925;
-            border-radius: 10px;
             padding: 10px;
-            border-left: 4px solid #99f2c8;
-            margin-bottom: 16px;
         }
-        .audio-clip {
-            background: rgba(153, 242, 200, 0.14);
-            border: 1px solid rgba(153, 242, 200, 0.4);
-            color: #d7ffec;
-            padding: 8px 12px;
-            border-radius: 8px;
-            font-size: 13px;
-        }
-        .media-track {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-            min-height: 120px;
-            background: #141925;
-            border-radius: 10px;
-            padding: 12px;
-            border-left: 4px solid #00d2ff;
-        }
-        .scene-clip {
-            background: #1b2232;
-            border: 1px solid #323e59;
-            border-radius: 10px;
-            padding: 12px;
-            width: 230px;
-            cursor: grab;
-            transition: transform 0.15s ease, border-color 0.15s ease;
-            user-select: none;
-        }
-        .scene-clip.active-scene {
-            border-color: #ffde00;
-            box-shadow: 0 0 0 1px rgba(255, 222, 0, 0.4);
-        }
-        .scene-clip:active {
-            cursor: grabbing;
-        }
-        .scene-clip.dragging {
-            opacity: 0.45;
-            border-color: #f5af19;
-        }
-        .scene-clip.drag-over {
-            border-color: #00d2ff;
-            transform: scale(1.02);
-        }
-        .clip-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 12px;
-            color: #f5af19;
-            font-weight: bold;
-            margin-bottom: 6px;
-        }
-        .clip-name {
-            font-size: 13px;
-            font-weight: 600;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            margin-bottom: 10px;
-            color: #eef3ff;
-        }
-        .control-row {
-            margin-bottom: 8px;
-        }
-        .control-row label {
-            display: block;
-            font-size: 11px;
-            color: #9fb0cc;
-            margin-bottom: 3px;
-        }
-        .control-row input,
-        .control-row select {
-            width: 100%;
-            box-sizing: border-box;
-            background: #0d1017;
-            color: #ffffff;
-            border: 1px solid #38445e;
-            border-radius: 6px;
-            padding: 6px 8px;
-            font-size: 12px;
-        }
-        .options-grid {
+
+        .visual-grid-lane {
+            flex: 1;
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-            gap: 12px;
+            grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+            gap: 10px;
+            padding: 10px;
+            align-items: start;
         }
-        .field-box label {
-            display: block;
-            font-size: 12px;
-            color: #99f2c8;
-            margin-bottom: 4px;
-            font-weight: 600;
-        }
-        .field-box input,
-        .field-box select {
-            width: 100%;
-            box-sizing: border-box;
-            background: #141925;
-            color: #ffffff;
-            border: 1px solid #38445e;
+        .lane-empty { color: #64748b; font-size: 12px; font-style: italic; grid-column: 1 / -1; }
+
+        .audio-clip {
+            background: #1b2838;
+            border: 1px solid #2f4561;
+            border-left: 4px solid #22c55e;
             border-radius: 6px;
-            padding: 7px 9px;
-            font-size: 13px;
-        }
-        .manual-sub-box {
-            display: none;
-            margin-top: 12px;
-        }
-        .manual-sub-box label {
-            display: block;
+            padding: 6px 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
             font-size: 12px;
-            color: #ffde00;
-            margin-bottom: 5px;
-            font-weight: 600;
         }
-        .manual-sub-box textarea {
-            width: 100%;
-            box-sizing: border-box;
-            background: #141925;
-            color: #ffffff;
-            border: 1px solid #38445e;
-            border-radius: 8px;
-            padding: 8px 10px;
-            font-size: 13px;
-        }
-        .render-btn {
-            width: 100%;
-            background: linear-gradient(90deg, #00d2ff, #3a7bd5);
-            color: #ffffff;
-            border: none;
-            padding: 14px 20px;
-            font-size: 16px;
-            font-weight: bold;
-            border-radius: 10px;
+        .audio-clip.bgm { border-left-color: #a855f7; }
+        .audio-clip.sfx { border-left-color: #f97316; }
+        .clip-btn {
+            background: #0f172a;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 11px;
             cursor: pointer;
         }
-        .render-btn:hover {
-            filter: brightness(1.08);
+        .clip-btn:hover { background: #334155; }
+        .clip-btn.dup { color: #38bdf8; border-color: #0284c7; }
+        .clip-btn.del { color: #f87171; border-color: #7f1d1d; }
+
+        .visual-clip {
+            background: #172030;
+            border: 1px solid #2e4059;
+            border-top: 3px solid #fbbf24;
+            border-radius: 7px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            transition: border-color 0.12s;
         }
-        .hint {
-            font-size: 12px;
-            color: #8f9bb3;
+        .visual-clip.is-video { border-top-color: #38bdf8; }
+        .v-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; gap: 4px; }
+        .v-actions { display: flex; gap: 3px; flex-wrap: wrap; }
+        .v-thumb {
+            height: 82px;
+            background: #000;
+            border-radius: 4px;
+            overflow: hidden;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
+        .v-thumb img, .v-thumb video { width: 100%; height: 100%; object-fit: cover; }
+        .v-name { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .v-times { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .v-times label { font-size: 10.5px; color: #cbd5e1; display: flex; justify-content: space-between; margin-bottom: 2px; }
+        .snap-link { background: none; border: none; color: #38bdf8; font-size: 10px; cursor: pointer; padding: 0; text-decoration: underline; }
+        .v-times input, .visual-clip select {
+            width: 100%;
+            background: #0a0e14;
+            color: #fff;
+            border: 1px solid #475569;
+            border-radius: 4px;
+            padding: 6px 6px;
+            font-size: 12.5px;
+        }
+        .v-times input:focus { outline: none; border-color: #00d2ff; }
+        .dur-badge { font-size: 11px; color: #22c55e; font-weight: 600; text-align: right; }
+        input[type="file"].hidden-input { display: none; }
     </style>
 </head>
 <body>
-    <div class="studio-wrap">
-        <div class="top-bar">
-            <h1>Timeline Editor</h1>
-            <a href="/" class="nav-link">Back to Dashboard</a>
+
+<input type="file" id="voiceInput" class="hidden-input" accept="audio/*" multiple>
+<input type="file" id="bgmInput" class="hidden-input" accept="audio/*" multiple>
+<input type="file" id="imageInput" class="hidden-input" accept="image/*" multiple>
+<input type="file" id="videoInput" class="hidden-input" accept="video/*" multiple>
+<input type="file" id="sfxInput" class="hidden-input" accept="audio/*" multiple>
+
+<div class="topbar">
+    <div class="brand">🎬 AI Video Studio — Pro Editor</div>
+    <div class="top-actions">
+        <a href="/" class="btn-back">⬅ Dashboard</a>
+        <button type="button" class="btn-export" id="renderBtn" onclick="renderFinalVideo()">🚀 Export Final MP4</button>
+    </div>
+</div>
+
+<div class="upper-area">
+    <div class="monitor-box">
+        <div class="monitor-header">
+            <span id="monitorLabel">🖥️ Preview Monitor (Click any clip to preview)</span>
+            <span id="playingAudioLabel" style="color:#38bdf8;">No audio playing</span>
         </div>
-
-        <form id="timelineForm" action="/upload" method="POST" enctype="multipart/form-data">
-            <div class="upload-grid">
-                <div class="upload-box">
-                    <label for="audioInput">Voice / Main Audio Track</label>
-                    <input type="file" id="audioInput" name="audio" accept="audio/*" multiple required>
-                </div>
-                <div class="upload-box">
-                    <label for="mediaInput">Image / Video Clips (Multi-Scene)</label>
-                    <input type="file" id="mediaInput" accept="image/*,video/*" multiple required>
-                </div>
-                <div class="upload-box">
-                    <label for="bgmInput">Background Music (Optional, Multiple)</label>
-                    <input type="file" id="bgmInput" name="bgm_files" accept="audio/*" multiple>
-                </div>
-                <div class="upload-box">
-                    <label for="sfxInput">Sound Effect / SFX (Optional)</label>
-                    <input type="file" id="sfxInput" name="sfx_file" accept="audio/*">
-                </div>
-            </div>
-
-            <div class="panel-box">
-                <h3>Real-Time Timeline Preview</h3>
-                <div class="preview-layout">
-                    <div class="preview-frame-outer">
-                        <div id="previewStage" class="preview-stage">
-                            <span id="previewBadge" class="preview-badge">Scene 0</span>
-                            <span id="previewPlaceholder" class="hint">Select clips & audio to preview</span>
-                        </div>
-                    </div>
-                    <div class="preview-controls-col">
-                        <div class="btn-row">
-                            <button type="button" id="playPreviewBtn" class="mini-btn primary">Play Timeline Preview</button>
-                            <button type="button" id="stopPreviewBtn" class="mini-btn">Stop</button>
-                            <button type="button" id="prevSceneBtn" class="mini-btn">Prev Scene</button>
-                            <button type="button" id="nextSceneBtn" class="mini-btn">Next Scene</button>
-                        </div>
-                        <audio id="previewAudio" controls style="width: 100%;"></audio>
-                        <div id="previewStatus" class="preview-status">
-                            Ready. Preview shows your clip order, aspect ratio frame, effects, and audio sync in real time.
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel-box">
-                <div class="timeline-header">
-                    <div>
-                        <strong>Multi-Track Timeline (Long Video Ready: 5 / 10 / 15+ Min)</strong>
-                        <span class="hint"> — Drag clips to reorder, set scene duration (sec), and pick clip effect.</span>
-                    </div>
-                    <div id="totalDurationLabel" style="color:#99f2c8; font-weight:bold; font-size:14px;">
-                        Total Custom Duration: Auto (Synced to audio length)
-                    </div>
-                </div>
-
-                <div class="track-label">Audio Timeline</div>
-                <div id="audioTrack" class="audio-track">
-                    <span class="hint">No audio file selected yet.</span>
-                </div>
-
-                <div class="track-label">Image / Video Timeline (Drag & Drop)</div>
-                <div id="mediaTrack" class="media-track">
-                    <span class="hint">Upload images or videos to build your timeline clips.</span>
-                </div>
-            </div>
-
-            <div class="panel-box">
-                <h3>Final Video Export & Format</h3>
-                <div class="options-grid">
-                    <div class="field-box">
-                        <label for="aspectRatio">Aspect Ratio Format</label>
-                        <select name="aspect_ratio" id="aspectRatio" onchange="updatePreviewRatioFrame()">
-                            <option value="16:9" selected>16:9 (YouTube / Landscape)</option>
-                            <option value="9:16">9:16 (Reels / Shorts / Vertical)</option>
-                            <option value="1:1">1:1 (Square)</option>
-                        </select>
-                    </div>
-                    <div class="field-box">
-                        <label for="resolution">Resolution (MP4)</label>
-                        <select name="resolution" id="resolution">
-                            <option value="1080p" selected>1080p (Full HD)</option>
-                            <option value="720p">720p (HD Fast)</option>
-                        </select>
-                    </div>
-                    <div class="field-box">
-                        <label for="maxVideoDuration">Max Video Length (sec, 0 = match audio)</label>
-                        <input type="number" step="1" min="0" name="max_video_duration" id="maxVideoDuration" value="0" placeholder="0 = audio sync">
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel-box">
-                <h3>Transition Library (Optional)</h3>
-                <div class="options-grid">
-                    <div class="field-box">
-                        <label for="transitionType">Transition Style</label>
-                        <select name="transition_type" id="transitionType">
-                            <option value="none" selected>Straight Cut (No Transition)</option>
-                            <option value="dissolve">Cross Dissolve</option>
-                            <option value="fadeblack">Fade to Black</option>
-                            <option value="wipeleft">Wipe Left</option>
-                            <option value="wiperight">Wipe Right</option>
-                            <option value="smoothleft">Smooth Cinematic Left</option>
-                            <option value="smoothright">Smooth Cinematic Right</option>
-                            <option value="fade">Smooth Fade</option>
-                        </select>
-                    </div>
-                    <div class="field-box">
-                        <label for="transitionDuration">Transition Duration (sec)</label>
-                        <input type="number" step="0.1" min="0.2" max="2.5" name="transition_duration" id="transitionDuration" value="0.6">
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel-box">
-                <h3>Audio Mix, BGM Duration, Volume, Fade & SFX (Optional)</h3>
-                <div class="options-grid">
-                    <div class="field-box">
-                        <label for="bgmDuration">BGM Duration (sec, 0 = full)</label>
-                        <input type="number" step="0.5" min="0" name="bgm_duration" id="bgmDuration" value="0" placeholder="0 = full">
-                    </div>
-                    <div class="field-box">
-                        <label for="bgmStart">BGM Start Time (sec)</label>
-                        <input type="number" step="0.5" min="0" name="bgm_start" id="bgmStart" value="0">
-                    </div>
-                    <div class="field-box">
-                        <label for="voiceVol">Voice Volume (0 - 3)</label>
-                        <input type="number" step="0.1" min="0" max="3" name="voice_vol" id="voiceVol" value="1.0">
-                    </div>
-                    <div class="field-box">
-                        <label for="bgmVol">BGM Volume (0 - 2)</label>
-                        <input type="number" step="0.05" min="0" max="2" name="bgm_vol" id="bgmVol" value="0.25">
-                    </div>
-                    <div class="field-box">
-                        <label for="audioFadeIn">Audio Fade In (sec)</label>
-                        <input type="number" step="0.1" min="0" max="10" name="audio_fade_in" id="audioFadeIn" value="0">
-                    </div>
-                    <div class="field-box">
-                        <label for="audioFadeOut">Audio Fade Out (sec)</label>
-                        <input type="number" step="0.1" min="0" max="10" name="audio_fade_out" id="audioFadeOut" value="0">
-                    </div>
-                    <div class="field-box">
-                        <label for="sfxStart">SFX Start Time (sec)</label>
-                        <input type="number" step="0.1" min="0" name="sfx_start" id="sfxStart" value="0">
-                    </div>
-                    <div class="field-box">
-                        <label for="sfxVol">SFX Volume (0 - 3)</label>
-                        <input type="number" step="0.1" min="0" max="3" name="sfx_vol" id="sfxVol" value="0.8">
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel-box">
-                <h3>Subtitles (Optional)</h3>
-                <div class="options-grid">
-                    <div class="field-box">
-                        <label for="subtitleMode">Subtitle Mode</label>
-                        <select name="subtitle_mode" id="subtitleMode" onchange="toggleSubtitleFields()">
-                            <option value="off" selected>Off (No Subtitles)</option>
-                            <option value="auto">Auto Generate (From Audio)</option>
-                            <option value="manual">Custom Text / Timing</option>
-                        </select>
-                    </div>
-
-                    <div class="field-box">
-                        <label for="subtitleLang">Language</label>
-                        <select name="subtitle_lang" id="subtitleLang">
-                            <option value="bn">Bengali</option>
-                            <option value="en">English</option>
-                        </select>
-                    </div>
-
-                    <div class="field-box">
-                        <label for="subtitleFont">Font Family</label>
-                        <select name="subtitle_font" id="subtitleFont">
-                            <option value="Arial">Arial</option>
-                            <option value="Noto Sans Bengali">Noto Sans Bengali</option>
-                            <option value="DejaVu Sans">DejaVu Sans</option>
-                        </select>
-                    </div>
-
-                    <div class="field-box">
-                        <label for="subtitleSize">Font Size</label>
-                        <input type="number" name="subtitle_size" id="subtitleSize" min="14" max="72" value="28">
-                    </div>
-
-                    <div class="field-box">
-                        <label for="subtitleColor">Text Colour</label>
-                        <input type="color" name="subtitle_color" id="subtitleColor" value="#ffffff" style="height: 36px; padding: 2px;">
-                    </div>
-
-                    <div class="field-box">
-                        <label for="subtitleOffset">Timing Shift (sec)</label>
-                        <input type="number" step="0.1" name="subtitle_offset" id="subtitleOffset" value="0">
-                    </div>
-                </div>
-
-                <div id="manualSubBox" class="manual-sub-box">
-                    <label for="customSubtitles">Custom Lines (Format per line: start_sec|end_sec|text)</label>
-                    <textarea name="custom_subtitles" id="customSubtitles" rows="4" placeholder="0|3.5|Ami ekta notun golpo bolchi&#10;3.5|7.0|Aajker diner sesh drishyo"></textarea>
-                </div>
-            </div>
-
-            <button type="submit" class="render-btn">Generate Final MP4 Video</button>
-        </form>
+        <div class="monitor-stage" id="monitorStage">
+            <div class="monitor-empty">Upload Audio, BGM, Images or Videos below.<br>Click any item to preview here.</div>
+        </div>
+        <div class="audio-player-bar">
+            <span class="time-badge" id="liveTimer">0.0s</span>
+            <audio id="mainAudioPlayer" controls></audio>
+        </div>
     </div>
 
-    <script>
-        const audioInput = document.getElementById('audioInput');
-        const mediaInput = document.getElementById('mediaInput');
-        const bgmInput = document.getElementById('bgmInput');
-        const sfxInput = document.getElementById('sfxInput');
-        const audioTrack = document.getElementById('audioTrack');
-        const mediaTrack = document.getElementById('mediaTrack');
-        const totalDurationLabel = document.getElementById('totalDurationLabel');
-        const timelineForm = document.getElementById('timelineForm');
+    <div class="inspector-box">
+        <div class="tabs-header">
+            <button type="button" class="tab-btn active" onclick="switchTab('tabExport', this)">📐 Export & Trans</button>
+            <button type="button" class="tab-btn" onclick="switchTab('tabAudio', this)">🎛️ Audio Mix</button>
+            <button type="button" class="tab-btn" onclick="switchTab('tabSub', this)">💬 Subtitles</button>
+        </div>
 
-        const aspectRatioSelect = document.getElementById('aspectRatio');
-        const previewStage = document.getElementById('previewStage');
-        const previewBadge = document.getElementById('previewBadge');
-        const previewAudio = document.getElementById('previewAudio');
-        const previewStatus = document.getElementById('previewStatus');
-        const playPreviewBtn = document.getElementById('playPreviewBtn');
-        const stopPreviewBtn = document.getElementById('stopPreviewBtn');
-        const prevSceneBtn = document.getElementById('prevSceneBtn');
-        const nextSceneBtn = document.getElementById('nextSceneBtn');
+        <div id="tabExport" class="tab-content active">
+            <div class="form-grid">
+                <div class="field">
+                    <label>Aspect Ratio</label>
+                    <select id="aspect_ratio">
+                        <option value="16:9" selected>16:9 (YouTube)</option>
+                        <option value="9:16">9:16 (Shorts/Reels)</option>
+                        <option value="1:1">1:1 (Square)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Resolution</label>
+                    <select id="resolution">
+                        <option value="720p" selected>720p (Best for Render)</option>
+                        <option value="1080p">1080p (Full HD)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Transition</label>
+                    <select id="transition_type">
+                        <option value="none" selected>None (Exact Timing)</option>
+                        <option value="fade">Fade</option>
+                        <option value="dissolve">Dissolve</option>
+                        <option value="wipeleft">Wipe Left</option>
+                        <option value="wiperight">Wipe Right</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Transition Dur (s)</label>
+                    <input type="number" step="0.1" id="transition_duration" value="0.6">
+                </div>
+                <div class="field" style="grid-column: span 2;">
+                    <label>Max Video Duration (sec, 0 = full audio)</label>
+                    <input type="number" step="0.1" id="max_video_duration" value="0">
+                </div>
+            </div>
+        </div>
 
-        let timelineClips = [];
-        let draggedIndex = null;
-        let activePreviewIndex = 0;
-        let previewTimer = null;
-        let audioObjectUrls = [];
-        let audioQueueIndex = 0;
-        let isPreviewPlaying = false;
+        <div id="tabAudio" class="tab-content">
+            <div class="form-grid">
+                <div class="field"><label>Voice Volume</label><input type="number" step="0.1" id="voice_vol" value="1.0"></div>
+                <div class="field"><label>BGM Volume</label><input type="number" step="0.05" id="bgm_vol" value="0.25"></div>
+                <div class="field"><label>BGM Start (s)</label><input type="number" step="0.1" id="bgm_start" value="0"></div>
+                <div class="field"><label>BGM Dur (0=full)</label><input type="number" step="0.1" id="bgm_duration" value="0"></div>
+                <div class="field"><label>SFX Start (s)</label><input type="number" step="0.1" id="sfx_start" value="0"></div>
+                <div class="field"><label>SFX Volume</label><input type="number" step="0.1" id="sfx_vol" value="0.8"></div>
+                <div class="field"><label>Fade In (s)</label><input type="number" step="0.1" id="audio_fade_in" value="0"></div>
+                <div class="field"><label>Fade Out (s)</label><input type="number" step="0.1" id="audio_fade_out" value="0"></div>
+            </div>
+        </div>
 
-        function toggleSubtitleFields() {
-            const mode = document.getElementById('subtitleMode').value;
-            document.getElementById('manualSubBox').style.display = (mode === 'manual') ? 'block' : 'none';
+        <div id="tabSub" class="tab-content">
+            <div class="form-grid">
+                <div class="field">
+                    <label>Subtitle Mode</label>
+                    <select id="subtitle_mode">
+                        <option value="off" selected>Off</option>
+                        <option value="manual">Manual</option>
+                        <option value="auto">Auto (Whisper)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Language</label>
+                    <select id="subtitle_lang">
+                        <option value="bn" selected>Bengali</option>
+                        <option value="en">English</option>
+                        <option value="hi">Hindi</option>
+                    </select>
+                </div>
+                <div class="field"><label>Font Size</label><input type="number" id="subtitle_size" value="28"></div>
+                <div class="field"><label>Color</label><input type="color" id="subtitle_color" value="#ffffff" style="height:31px; padding:2px;"></div>
+                <div class="field" style="grid-column: span 2;">
+                    <label>Manual Subtitles (start_sec|end_sec|text)</label>
+                    <textarea id="custom_subtitles" rows="2" placeholder="0|4|First line&#10;4|8|Second line"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="timeline-area">
+
+    <div class="track-row">
+        <div class="track-header">
+            <div class="track-title">🎙️ 1. Voice Audio</div>
+            <div class="plus-btn-row">
+                <button type="button" class="plus-btn" onclick="document.getElementById('voiceInput').click()">＋ Audio</button>
+            </div>
+        </div>
+        <div class="track-lane" id="voiceLane">
+            <span class="lane-empty">Click "＋ Audio" to upload main voice track(s)...</span>
+        </div>
+    </div>
+
+    <div class="track-row">
+        <div class="track-header">
+            <div class="track-title">🎵 2. BGM Music</div>
+            <div class="plus-btn-row">
+                <button type="button" class="plus-btn" onclick="document.getElementById('bgmInput').click()">＋ BGM</button>
+            </div>
+        </div>
+        <div class="track-lane" id="bgmLane">
+            <span class="lane-empty">Click "＋ BGM" to add background music track(s)...</span>
+        </div>
+    </div>
+
+    <div class="track-row">
+        <div class="track-header">
+            <div class="track-title">🎞️ 3. Visual Track</div>
+            <div class="plus-btn-row">
+                <button type="button" class="plus-btn img-btn" onclick="document.getElementById('imageInput').click()">＋ Image</button>
+                <button type="button" class="plus-btn" onclick="document.getElementById('videoInput').click()">＋ Video</button>
+            </div>
+            <span style="font-size:10.5px; color:#94a3b8;">◀ ▶ = Age / Pore<br>⧉ = Duplicate<br>From / To = Sec</span>
+        </div>
+        <div class="visual-grid-lane" id="visualLane">
+            <span class="lane-empty">Click "＋ Image" or "＋ Video" to add clips. Prottektay From (sec) ar To (sec) likhte parbe!</span>
+        </div>
+    </div>
+
+    <div class="track-row">
+        <div class="track-header">
+            <div class="track-title">🔊 4. Sound FX</div>
+            <div class="plus-btn-row">
+                <button type="button" class="plus-btn" onclick="document.getElementById('sfxInput').click()">＋ SFX</button>
+            </div>
+        </div>
+        <div class="track-lane" id="sfxLane">
+            <span class="lane-empty">Click "＋ SFX" to add sound effect(s)...</span>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let voiceFiles = [];
+    let bgmFiles = [];
+    let sfxFiles = [];
+    let visualClips = [];
+
+    const mainAudioPlayer = document.getElementById('mainAudioPlayer');
+    const liveTimer = document.getElementById('liveTimer');
+
+    mainAudioPlayer.addEventListener('timeupdate', () => {
+        liveTimer.innerText = mainAudioPlayer.currentTime.toFixed(1) + 's';
+    });
+
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function previewAudioItem(url, label) {
+        mainAudioPlayer.src = url;
+        mainAudioPlayer.play();
+        document.getElementById('playingAudioLabel').innerText = '▶ ' + label;
+    }
+
+    function previewVisualItem(idx) {
+        const clip = visualClips[idx];
+        if (!clip) return;
+        const stage = document.getElementById('monitorStage');
+        document.getElementById('monitorLabel').innerText = `🖥️ Preview: ${clip.file.name}`;
+        if (clip.type === 'video') {
+            stage.innerHTML = `<video src="${clip.url}" controls autoplay></video>`;
+        } else {
+            stage.innerHTML = `<img src="${clip.url}" alt="preview">`;
         }
+    }
 
-        function updatePreviewRatioFrame() {
-            const ratio = aspectRatioSelect.value;
-            previewStage.classList.remove('ratio-9-16', 'ratio-1-1');
-            if (ratio === '9:16') {
-                previewStage.classList.add('ratio-9-16');
-            } else if (ratio === '1:1') {
-                previewStage.classList.add('ratio-1-1');
-            }
+    document.getElementById('voiceInput').addEventListener('change', (e) => {
+        for (const f of e.target.files) voiceFiles.push({ file: f, url: URL.createObjectURL(f) });
+        e.target.value = '';
+        if (voiceFiles.length === 1) previewAudioItem(voiceFiles[0].url, 'Voice: ' + voiceFiles[0].file.name);
+        renderAudioLanes();
+    });
+
+    document.getElementById('bgmInput').addEventListener('change', (e) => {
+        for (const f of e.target.files) bgmFiles.push({ file: f, url: URL.createObjectURL(f) });
+        e.target.value = '';
+        renderAudioLanes();
+    });
+
+    document.getElementById('sfxInput').addEventListener('change', (e) => {
+        for (const f of e.target.files) sfxFiles.push({ file: f, url: URL.createObjectURL(f) });
+        e.target.value = '';
+        renderAudioLanes();
+    });
+
+    document.getElementById('imageInput').addEventListener('change', (e) => {
+        for (const f of e.target.files) {
+            visualClips.push({ file: f, url: URL.createObjectURL(f), type: 'image', start_sec: '', end_sec: '', effect: 'auto' });
         }
+        e.target.value = '';
+        renderVisualLane();
+    });
 
-        function clearAudioUrls() {
-            audioObjectUrls.forEach(u => URL.revokeObjectURL(u));
-            audioObjectUrls = [];
+    document.getElementById('videoInput').addEventListener('change', (e) => {
+        for (const f of e.target.files) {
+            visualClips.push({ file: f, url: URL.createObjectURL(f), type: 'video', start_sec: '', end_sec: '', effect: 'auto' });
         }
+        e.target.value = '';
+        renderVisualLane();
+    });
 
-        function setupPreviewAudioQueue() {
-            clearAudioUrls();
-            audioQueueIndex = 0;
-            const files = Array.from(audioInput.files || []);
-            if (!files.length) {
-                previewAudio.removeAttribute('src');
-                previewAudio.load();
-                return;
-            }
-            audioObjectUrls = files.map(f => URL.createObjectURL(f));
-            previewAudio.src = audioObjectUrls[0];
-        }
+    function moveClip(idx, delta) {
+        const target = idx + delta;
+        if (target < 0 || target >= visualClips.length) return;
+        [visualClips[idx], visualClips[target]] = [visualClips[target], visualClips[idx]];
+        renderVisualLane();
+    }
 
-        previewAudio.addEventListener('ended', () => {
-            if (isPreviewPlaying && audioQueueIndex + 1 < audioObjectUrls.length) {
-                audioQueueIndex += 1;
-                previewAudio.src = audioObjectUrls[audioQueueIndex];
-                previewAudio.play().catch(() => {});
-            }
+    function duplicateClip(idx) {
+        const orig = visualClips[idx];
+        if (!orig) return;
+        visualClips.splice(idx + 1, 0, {
+            file: orig.file,
+            url: orig.url,
+            type: orig.type,
+            start_sec: '',
+            end_sec: '',
+            effect: orig.effect
         });
+        renderVisualLane();
+    }
 
-        function getEffectPreviewStyle(effect) {
-            if (effect === 'bw') return { transform: 'scale(1)', filter: 'grayscale(100%)' };
-            if (effect === 'blur') return { transform: 'scale(1.06)', filter: 'blur(3px)' };
-            if (effect === 'zoom_in') return { transform: 'scale(1.12)', filter: 'none' };
-            if (effect === 'zoom_out') return { transform: 'scale(1.0)', filter: 'none' };
-            if (effect === 'pan_left') return { transform: 'scale(1.1) translateX(-12px)', filter: 'none' };
-            if (effect === 'pan_right') return { transform: 'scale(1.1) translateX(12px)', filter: 'none' };
-            return { transform: 'scale(1.05)', filter: 'none' };
+    function renderAudioLanes() {
+        const vLane = document.getElementById('voiceLane');
+        vLane.innerHTML = voiceFiles.length ? voiceFiles.map((item, i) => `
+            <div class="audio-clip">
+                <span>🎙️ ${escapeHtml(item.file.name)}</span>
+                <button type="button" class="clip-btn" onclick="previewAudioItem('${item.url}', 'Voice: ${escapeHtml(item.file.name)}')">▶ Preview</button>
+                <button type="button" class="clip-btn del" onclick="voiceFiles.splice(${i},1);renderAudioLanes()">✕</button>
+            </div>
+        `).join('') : '<span class="lane-empty">Click "＋ Audio" to upload main voice track(s)...</span>';
+
+        const bLane = document.getElementById('bgmLane');
+        bLane.innerHTML = bgmFiles.length ? bgmFiles.map((item, i) => `
+            <div class="audio-clip bgm">
+                <span>🎵 ${escapeHtml(item.file.name)}</span>
+                <button type="button" class="clip-btn" onclick="previewAudioItem('${item.url}', 'BGM: ${escapeHtml(item.file.name)}')">▶ Preview</button>
+                <button type="button" class="clip-btn del" onclick="bgmFiles.splice(${i},1);renderAudioLanes()">✕</button>
+            </div>
+        `).join('') : '<span class="lane-empty">Click "＋ BGM" to add background music track(s)...</span>';
+
+        const sLane = document.getElementById('sfxLane');
+        sLane.innerHTML = sfxFiles.length ? sfxFiles.map((item, i) => `
+            <div class="audio-clip sfx">
+                <span>🔊 ${escapeHtml(item.file.name)}</span>
+                <button type="button" class="clip-btn" onclick="previewAudioItem('${item.url}', 'SFX: ${escapeHtml(item.file.name)}')">▶ Preview</button>
+                <button type="button" class="clip-btn del" onclick="sfxFiles.splice(${i},1);renderAudioLanes()">✕</button>
+            </div>
+        `).join('') : '<span class="lane-empty">Click "＋ SFX" to add sound effect(s)...</span>';
+    }
+
+    function formatClipDur(st, en) {
+        const s = st === '' ? 0 : parseFloat(st);
+        const e = parseFloat(en);
+        if (en !== '' && !isNaN(s) && !isNaN(e) && e > s) {
+            return `⏱️ Duration: ${(e - s).toFixed(1)}s`;
         }
+        return '⏱️ Duration: Auto';
+    }
 
-        function highlightActiveClipCard(idx) {
-            document.querySelectorAll('.scene-clip').forEach((el, i) => {
-                el.classList.toggle('active-scene', i === idx);
-            });
+    function updateClipTime(idx, field, val) {
+        visualClips[idx][field] = val;
+        const badge = document.getElementById(`clip_dur_${idx}`);
+        if (badge) badge.innerText = formatClipDur(visualClips[idx].start_sec, visualClips[idx].end_sec);
+    }
+
+    function snapTime(idx, field) {
+        const val = mainAudioPlayer.currentTime.toFixed(1);
+        visualClips[idx][field] = val;
+        const inp = document.getElementById(`${field}_${idx}`);
+        if (inp) inp.value = val;
+        const badge = document.getElementById(`clip_dur_${idx}`);
+        if (badge) badge.innerText = formatClipDur(visualClips[idx].start_sec, visualClips[idx].end_sec);
+    }
+
+    function renderVisualLane() {
+        const lane = document.getElementById('visualLane');
+        if (!visualClips.length) {
+            lane.innerHTML = '<span class="lane-empty">Click "＋ Image" or "＋ Video" to add clips. Prottektay From (sec) ar To (sec) likhte parbe!</span>';
+            return;
         }
-
-        function showSceneInPreview(idx) {
-            if (!timelineClips.length) {
-                previewStage.innerHTML = '<span id="previewBadge" class="preview-badge">Scene 0</span><span class="hint">Select clips & audio to preview</span>';
-                previewStatus.textContent = 'No clips loaded for preview.';
-                return;
-            }
-            activePreviewIndex = Math.max(0, Math.min(idx, timelineClips.length - 1));
-            const clip = timelineClips[activePreviewIndex];
-            const effStyle = getEffectPreviewStyle(clip.transition);
-
-            previewStage.innerHTML = '';
-            const badge = document.createElement('span');
-            badge.className = 'preview-badge';
-            badge.textContent = `Scene ${activePreviewIndex + 1}/${timelineClips.length} (${aspectRatioSelect.value})`;
-            previewStage.appendChild(badge);
-
-            if (clip.type === 'Video') {
-                const vid = document.createElement('video');
-                vid.src = clip.url;
-                vid.muted = true;
-                vid.loop = true;
-                vid.playsInline = true;
-                vid.style.transform = effStyle.transform;
-                vid.style.filter = effStyle.filter;
-                previewStage.appendChild(vid);
-                vid.play().catch(() => {});
-            } else {
-                const img = document.createElement('img');
-                img.src = clip.url;
-                img.alt = clip.file.name;
-                img.style.transform = effStyle.transform;
-                img.style.filter = effStyle.filter;
-                previewStage.appendChild(img);
-            }
-
-            const durLabel = clip.duration && parseFloat(clip.duration) > 0 ? `${parseFloat(clip.duration).toFixed(1)}s` : 'Auto';
-            previewStatus.textContent = `Previewing #${activePreviewIndex + 1}: ${clip.file.name} | Effect: ${clip.transition} | Duration: ${durLabel}`;
-            highlightActiveClipCard(activePreviewIndex);
-        }
-
-        function stopTimelinePreview() {
-            isPreviewPlaying = false;
-            if (previewTimer) {
-                clearTimeout(previewTimer);
-                previewTimer = null;
-            }
-            previewAudio.pause();
-            highlightActiveClipCard(-1);
-        }
-
-        function stepPreviewLoop(idx) {
-            if (!isPreviewPlaying) return;
-            if (idx >= timelineClips.length) {
-                stopTimelinePreview();
-                previewStatus.textContent = 'Timeline preview finished.';
-                return;
-            }
-            showSceneInPreview(idx);
-            const clip = timelineClips[idx];
-            const stepSec = (clip.duration && parseFloat(clip.duration) > 0) ? parseFloat(clip.duration) : 4.0;
-            previewTimer = setTimeout(() => {
-                stepPreviewLoop(idx + 1);
-            }, stepSec * 1000);
-        }
-
-        playPreviewBtn.addEventListener('click', () => {
-            if (!timelineClips.length) {
-                alert('Age image ba video clips select koro.');
-                return;
-            }
-            stopTimelinePreview();
-            isPreviewPlaying = true;
-            if (audioObjectUrls.length) {
-                audioQueueIndex = 0;
-                previewAudio.currentTime = 0;
-                previewAudio.src = audioObjectUrls[0];
-                previewAudio.play().catch(() => {});
-            }
-            stepPreviewLoop(activePreviewIndex);
-        });
-
-        stopPreviewBtn.addEventListener('click', () => {
-            stopTimelinePreview();
-            previewStatus.textContent = 'Preview stopped.';
-        });
-
-        prevSceneBtn.addEventListener('click', () => {
-            stopTimelinePreview();
-            showSceneInPreview(activePreviewIndex - 1);
-        });
-
-        nextSceneBtn.addEventListener('click', () => {
-            stopTimelinePreview();
-            showSceneInPreview(activePreviewIndex + 1);
-        });
-
-        function renderAudioTrackSummary() {
-            audioTrack.innerHTML = '';
-            const files = Array.from(audioInput.files || []);
-            const bgmFiles = Array.from(bgmInput.files || []);
-            const sfxFile = sfxInput.files && sfxInput.files[0] ? sfxInput.files[0] : null;
-
-            if (!files.length && !bgmFiles.length && !sfxFile) {
-                audioTrack.innerHTML = '<span class="hint">No audio file selected yet.</span>';
-                return;
-            }
-
-            files.forEach((file, i) => {
-                const block = document.createElement('div');
-                block.className = 'audio-clip';
-                block.textContent = `Voice ${i + 1}: ${file.name}`;
-                audioTrack.appendChild(block);
-            });
-
-            bgmFiles.forEach((file, i) => {
-                const bgmBlock = document.createElement('div');
-                bgmBlock.className = 'audio-clip';
-                bgmBlock.style.borderColor = 'rgba(0, 210, 255, 0.5)';
-                bgmBlock.style.color = '#b8f3ff';
-                bgmBlock.textContent = `BGM ${i + 1}: ${file.name}`;
-                audioTrack.appendChild(bgmBlock);
-            });
-
-            if (sfxFile) {
-                const sfxBlock = document.createElement('div');
-                sfxBlock.className = 'audio-clip';
-                sfxBlock.style.borderColor = 'rgba(255, 222, 0, 0.5)';
-                sfxBlock.style.color = '#fff2a6';
-                sfxBlock.textContent = `SFX: ${sfxFile.name}`;
-                audioTrack.appendChild(sfxBlock);
-            }
-        }
-
-        audioInput.addEventListener('change', () => {
-            renderAudioTrackSummary();
-            setupPreviewAudioQueue();
-        });
-        bgmInput.addEventListener('change', renderAudioTrackSummary);
-        sfxInput.addEventListener('change', renderAudioTrackSummary);
-
-        mediaInput.addEventListener('change', () => {
-            stopTimelinePreview();
-            timelineClips.forEach(c => {
-                if (c.url) URL.revokeObjectURL(c.url);
-            });
-            const files = Array.from(mediaInput.files || []);
-            timelineClips = files.map((file, index) => ({
-                uid: `${Date.now()}_${index}_${file.name}`,
-                file: file,
-                url: URL.createObjectURL(file),
-                type: file.type.startsWith('video/') ? 'Video' : 'Image',
-                duration: '',
-                transition: 'auto'
-            }));
-            activePreviewIndex = 0;
-            renderMediaTimeline();
-            showSceneInPreview(0);
-        });
-
-        function formatSecondsReadable(sec) {
-            const total = Math.max(0, Math.round(sec));
-            const mins = Math.floor(total / 60);
-            const rem = total % 60;
-            return mins > 0 ? `${mins}m ${rem}s (${sec.toFixed(1)}s)` : `${sec.toFixed(1)}s`;
-        }
-
-        function updateTotalDurationText() {
-            let sum = 0;
-            let hasCustom = false;
-            timelineClips.forEach(clip => {
-                const val = parseFloat(clip.duration);
-                if (!isNaN(val) && val > 0) {
-                    sum += val;
-                    hasCustom = true;
-                }
-            });
-            totalDurationLabel.textContent = hasCustom
-                ? `Custom Scene Sum: ${formatSecondsReadable(sum)} (Synced with audio)`
-                : 'Total Custom Duration: Auto (Synced to audio length)';
-        }
-
-        function renderMediaTimeline() {
-            mediaTrack.innerHTML = '';
-            if (!timelineClips.length) {
-                mediaTrack.innerHTML = '<span class="hint">Upload images or videos to build your timeline clips.</span>';
-                updateTotalDurationText();
-                return;
-            }
-
-            timelineClips.forEach((clip, idx) => {
-                const card = document.createElement('div');
-                card.className = 'scene-clip';
-                card.draggable = true;
-                card.dataset.index = idx;
-
-                const widthPx = clip.duration && parseFloat(clip.duration) > 0
-                    ? Math.min(380, Math.max(200, 180 + parseFloat(clip.duration) * 12))
-                    : 230;
-                card.style.width = `${widthPx}px`;
-
-                card.innerHTML = `
-                    <div class="clip-top">
-                        <span>#${idx + 1} ${clip.type}</span>
-                        <span>⋮⋮</span>
+        lane.innerHTML = visualClips.map((clip, idx) => `
+            <div class="visual-clip ${clip.type === 'video' ? 'is-video' : ''}">
+                <div class="v-top">
+                    <span><b>#${idx + 1}</b> ${clip.type === 'video' ? '🎥' : '🖼️'}</span>
+                    <div class="v-actions">
+                        <button type="button" class="clip-btn" onclick="moveClip(${idx}, -1)" title="Move Left (Age)">◀</button>
+                        <button type="button" class="clip-btn" onclick="moveClip(${idx}, 1)" title="Move Right (Pore)">▶</button>
+                        <button type="button" class="clip-btn dup" onclick="duplicateClip(${idx})" title="Duplicate">⧉</button>
+                        <button type="button" class="clip-btn" onclick="previewVisualItem(${idx})" title="Preview">👁️</button>
+                        <button type="button" class="clip-btn del" onclick="visualClips.splice(${idx},1);renderVisualLane()" title="Remove">✕</button>
                     </div>
-                    <div class="clip-name" title="${clip.file.name}">${clip.file.name}</div>
-                    <div class="control-row">
-                        <label>Duration (sec, blank = auto)</label>
-                        <input type="number" step="0.5" min="0.5" placeholder="Auto" value="${clip.duration}" data-role="duration">
+                </div>
+                <div class="v-thumb" onclick="previewVisualItem(${idx})" title="Click to preview">
+                    ${clip.type === 'video' ? `<video src="${clip.url}" muted></video>` : `<img src="${clip.url}">`}
+                </div>
+                <div class="v-name" title="${escapeHtml(clip.file.name)}">${escapeHtml(clip.file.name)}</div>
+                <div class="v-times">
+                    <div>
+                        <label>From (sec) <button type="button" class="snap-link" onclick="snapTime(${idx},'start_sec')">Set</button></label>
+                        <input id="start_sec_${idx}" type="number" step="0.1" min="0" placeholder="0.0" value="${escapeHtml(clip.start_sec)}"
+                               oninput="updateClipTime(${idx}, 'start_sec', this.value)">
                     </div>
-                    <div class="control-row" style="margin-bottom:0;">
-                        <label>Clip Effect</label>
-                        <select data-role="transition">
-                            <option value="auto" ${clip.transition === 'auto' ? 'selected' : ''}>Auto Ken Burns (Mix)</option>
-                            <option value="zoom_in" ${clip.transition === 'zoom_in' ? 'selected' : ''}>Slow Zoom In</option>
-                            <option value="zoom_out" ${clip.transition === 'zoom_out' ? 'selected' : ''}>Slow Zoom Out</option>
-                            <option value="pan_left" ${clip.transition === 'pan_left' ? 'selected' : ''}>Pan Left (Cinematic)</option>
-                            <option value="pan_right" ${clip.transition === 'pan_right' ? 'selected' : ''}>Pan Right (Cinematic)</option>
-                            <option value="fade_in_out" ${clip.transition === 'fade_in_out' ? 'selected' : ''}>Fade In & Out</option>
-                            <option value="blur" ${clip.transition === 'blur' ? 'selected' : ''}>Blur / Motion</option>
-                            <option value="bw" ${clip.transition === 'bw' ? 'selected' : ''}>Black & White</option>
-                        </select>
+                    <div>
+                        <label>To (sec) <button type="button" class="snap-link" onclick="snapTime(${idx},'end_sec')">Set</button></label>
+                        <input id="end_sec_${idx}" type="number" step="0.1" min="0" placeholder="Auto" value="${escapeHtml(clip.end_sec)}"
+                               oninput="updateClipTime(${idx}, 'end_sec', this.value)">
                     </div>
-                `;
+                </div>
+                <div class="dur-badge" id="clip_dur_${idx}">${formatClipDur(clip.start_sec, clip.end_sec)}</div>
+                <select onchange="visualClips[${idx}].effect = this.value">
+                    <option value="auto" ${clip.effect==='auto'?'selected':''}>Auto Ken Burns</option>
+                    <option value="zoom_in" ${clip.effect==='zoom_in'?'selected':''}>Zoom In</option>
+                    <option value="zoom_out" ${clip.effect==='zoom_out'?'selected':''}>Zoom Out</option>
+                    <option value="pan_left" ${clip.effect==='pan_left'?'selected':''}>Pan Left</option>
+                    <option value="pan_right" ${clip.effect==='pan_right'?'selected':''}>Pan Right</option>
+                    <option value="fade_in_out" ${clip.effect==='fade_in_out'?'selected':''}>Fade In/Out</option>
+                    <option value="bw" ${clip.effect==='bw'?'selected':''}>B&amp;W</option>
+                </select>
+            </div>
+        `).join('');
+    }
 
-                card.addEventListener('click', (e) => {
-                    if (['INPUT', 'SELECT'].includes(e.target.tagName)) return;
-                    stopTimelinePreview();
-                    showSceneInPreview(idx);
-                });
+    async function renderFinalVideo() {
+        if (!voiceFiles.length) { alert('⚠️ Age Voice Audio add koro!'); return; }
+        if (!visualClips.length) { alert('⚠️ Age Image ba Video add koro!'); return; }
 
-                const durInput = card.querySelector('[data-role="duration"]');
-                durInput.addEventListener('input', (e) => {
-                    timelineClips[idx].duration = e.target.value;
-                    updateTotalDurationText();
-                    const dVal = parseFloat(e.target.value);
-                    const nextW = !isNaN(dVal) && dVal > 0
-                        ? Math.min(380, Math.max(200, 180 + dVal * 12))
-                        : 230;
-                    card.style.width = `${nextW}px`;
-                });
+        const btn = document.getElementById('renderBtn');
+        btn.disabled = true;
+        btn.innerText = '⏳ Exporting MP4...';
 
-                const transSelect = card.querySelector('[data-role="transition"]');
-                transSelect.addEventListener('change', (e) => {
-                    timelineClips[idx].transition = e.target.value;
-                    if (activePreviewIndex === idx) {
-                        showSceneInPreview(idx);
-                    }
-                });
-
-                card.addEventListener('dragstart', () => {
-                    draggedIndex = idx;
-                    card.classList.add('dragging');
-                });
-
-                card.addEventListener('dragend', () => {
-                    draggedIndex = null;
-                    card.classList.remove('dragging');
-                    document.querySelectorAll('.scene-clip').forEach(el => el.classList.remove('drag-over'));
-                });
-
-                card.addEventListener('dragover', (e) => {
-                    e.preventDefault();
-                    if (draggedIndex !== null && draggedIndex !== idx) {
-                        card.classList.add('drag-over');
-                    }
-                });
-
-                card.addEventListener('dragleave', () => {
-                    card.classList.remove('drag-over');
-                });
-
-                card.addEventListener('drop', (e) => {
-                    e.preventDefault();
-                    card.classList.remove('drag-over');
-                    if (draggedIndex === null || draggedIndex === idx) return;
-
-                    const [movedItem] = timelineClips.splice(draggedIndex, 1);
-                    timelineClips.splice(idx, 0, movedItem);
-                    draggedIndex = null;
-                    renderMediaTimeline();
-                    showSceneInPreview(idx);
-                });
-
-                mediaTrack.appendChild(card);
-            });
-
-            updateTotalDurationText();
-        }
-
-        timelineForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            stopTimelinePreview();
-
-            const audioFiles = Array.from(audioInput.files || []);
-            if (!audioFiles.length) {
-                alert('Audio file select koro.');
-                return;
-            }
-            if (!timelineClips.length) {
-                alert('At least ekta image ba video timeline-e add koro.');
-                return;
-            }
-
+        try {
             const formData = new FormData();
-            audioFiles.forEach(af => formData.append('audio', af));
+            voiceFiles.forEach(item => formData.append('audio', item.file));
+            bgmFiles.forEach(item => formData.append('bgm_files', item.file));
+            sfxFiles.forEach(item => formData.append('sfx_files', item.file));
 
-            const bgmFiles = Array.from(bgmInput.files || []);
-            bgmFiles.forEach(bf => formData.append('bgm_files', bf));
-
-            if (sfxInput.files && sfxInput.files[0]) {
-                formData.append('sfx_file', sfxInput.files[0]);
-            }
-
-            timelineClips.forEach((clip, idx) => {
+            visualClips.forEach((clip, idx) => {
                 formData.append('media_files', clip.file);
-                if (clip.duration && parseFloat(clip.duration) > 0) {
-                    formData.append(`duration_${idx}`, clip.duration);
-                }
-                formData.append(`effect_${idx}`, clip.transition || 'auto');
+                if (clip.start_sec !== '') formData.append(`start_${idx}`, clip.start_sec);
+                if (clip.end_sec !== '') formData.append(`end_${idx}`, clip.end_sec);
+                formData.append(`effect_${idx}`, clip.effect || 'auto');
             });
 
-            formData.append('aspect_ratio', document.getElementById('aspectRatio').value);
-            formData.append('resolution', document.getElementById('resolution').value);
-            formData.append('max_video_duration', document.getElementById('maxVideoDuration').value);
+            const fields = [
+                'aspect_ratio', 'resolution', 'max_video_duration',
+                'transition_type', 'transition_duration',
+                'bgm_duration', 'bgm_start', 'voice_vol', 'bgm_vol',
+                'audio_fade_in', 'audio_fade_out', 'sfx_start', 'sfx_vol',
+                'subtitle_mode', 'subtitle_lang', 'subtitle_size',
+                'subtitle_color', 'custom_subtitles'
+            ];
+            fields.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) formData.append(id, el.value);
+            });
 
-            formData.append('transition_type', document.getElementById('transitionType').value);
-            formData.append('transition_duration', document.getElementById('transitionDuration').value);
-
-            formData.append('bgm_duration', document.getElementById('bgmDuration').value);
-            formData.append('bgm_start', document.getElementById('bgmStart').value);
-            formData.append('voice_vol', document.getElementById('voiceVol').value);
-            formData.append('bgm_vol', document.getElementById('bgmVol').value);
-            formData.append('audio_fade_in', document.getElementById('audioFadeIn').value);
-            formData.append('audio_fade_out', document.getElementById('audioFadeOut').value);
-            formData.append('sfx_start', document.getElementById('sfxStart').value);
-            formData.append('sfx_vol', document.getElementById('sfxVol').value);
-
-            formData.append('subtitle_mode', document.getElementById('subtitleMode').value);
-            formData.append('subtitle_lang', document.getElementById('subtitleLang').value);
-            formData.append('subtitle_font', document.getElementById('subtitleFont').value);
-            formData.append('subtitle_size', document.getElementById('subtitleSize').value);
-            formData.append('subtitle_color', document.getElementById('subtitleColor').value);
-            formData.append('subtitle_offset', document.getElementById('subtitleOffset').value);
-            formData.append('custom_subtitles', document.getElementById('customSubtitles').value);
-
-            const btn = timelineForm.querySelector('.render-btn');
-            const oldText = btn.textContent;
-            btn.textContent = 'Rendering Final MP4... (Long videos may take a few minutes)';
-            btn.disabled = true;
-
-            try {
-                const resp = await fetch('/upload', {
-                    method: 'POST',
-                    body: formData
-                });
-                const html = await resp.text();
-                document.open();
-                document.write(html);
-                document.close();
-            } catch (err) {
-                alert('Video render korar somoy error hoyeche: ' + err.message);
-                btn.textContent = oldText;
-                btn.disabled = false;
-            }
-        });
-    </script>
+            const resp = await fetch('/upload', { method: 'POST', body: formData });
+            const htmlText = await resp.text();
+            document.open();
+            document.write(htmlText);
+            document.close();
+        } catch (err) {
+            alert('❌ Error: ' + err.message);
+            btn.disabled = false;
+            btn.innerText = '🚀 Export Final MP4';
+        }
+    }
+</script>
 </body>
 </html>
