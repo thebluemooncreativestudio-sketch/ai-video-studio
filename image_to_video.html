@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image & Video Animator - AI Studio</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; color: white; font-family: 'Segoe UI', Arial, sans-serif; text-align: center; padding: 20px; min-height: 100vh; overflow-x: hidden; background: #0b0e14; }
+        #bg-video { position: fixed; top: 0; left: 0; min-width: 100%; min-height: 100%; z-index: -10; object-fit: cover; filter: brightness(0.35); }
+
+        .box { background: rgba(15, 18, 28, 0.82); padding: 24px; border-radius: 12px; width: 95%; max-width: 820px; margin: 20px auto; box-shadow: 0 4px 25px rgba(255,140,0,0.25); backdrop-filter: blur(15px); border: 1px solid rgba(255,140,0,0.25); text-align: left; }
+        h1 { text-align: center; text-shadow: 0 0 15px rgba(0,0,0,0.8); color: #ffde00; margin-top: 10px; font-size: 26px; }
+
+        .top-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+        @media (max-width: 600px) { .top-controls { grid-template-columns: 1fr; } }
+
+        label { font-weight: 600; color: #ffde00; font-size: 13px; display: block; margin-bottom: 5px; }
+        input, select { width: 100%; padding: 9px 10px; border-radius: 6px; font-size: 14px; border: 1px solid #334155; background: #0a0e14; color: #fff; }
+
+        .upload-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+        .add-btn { flex: 1; min-width: 150px; padding: 12px; border-radius: 8px; border: 1px dashed #ffde00; background: rgba(255, 222, 0, 0.12); color: #ffde00; font-weight: bold; font-size: 14px; cursor: pointer; }
+        .add-btn:hover { background: rgba(255, 222, 0, 0.25); }
+        .add-btn.vid { border-color: #38bdf8; color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
+        .add-btn.vid:hover { background: rgba(56, 189, 248, 0.25); }
+
+        .clip-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .empty-msg { grid-column: 1 / -1; text-align: center; color: #94a3b8; font-size: 13.5px; padding: 25px; border: 1px dashed #334155; border-radius: 8px; }
+
+        .clip-card { background: #141b29; border: 1px solid #2b384d; border-top: 3px solid #ffde00; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+        .clip-card.is-video { border-top-color: #38bdf8; }
+        .card-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+        .card-actions { display: flex; gap: 4px; }
+        .mini-btn { background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 4px; padding: 3px 7px; font-size: 11px; cursor: pointer; }
+        .mini-btn.del { color: #f87171; border-color: #7f1d1d; }
+
+        .thumb { height: 95px; background: #000; border-radius: 5px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        .thumb img, .thumb video { width: 100%; height: 100%; object-fit: cover; }
+        .fname { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #e2e8f0; }
+
+        .time-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .time-grid label { font-size: 11px; color: #94a3b8; margin-bottom: 3px; }
+        .time-grid input { padding: 6px; font-size: 13px; }
+        .dur-pill { font-size: 11.5px; color: #22c55e; font-weight: bold; text-align: right; }
+
+        .submit-btn { width: 100%; background: linear-gradient(90deg, #ffde00, #ff8c00); color: black; font-weight: bold; cursor: pointer; padding: 14px; border: none; border-radius: 8px; font-size: 16px; }
+        .submit-btn:hover { box-shadow: 0 0 20px #ffde00; }
+        .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .back-link { color: #ffde00; text-decoration: none; display: inline-block; margin-top: 15px; font-weight: bold; }
+
+        #loading-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; background: rgba(0,0,0,0.92); }
+        #loading-video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.5; }
+        .loading-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #ffde00; font-size: 28px; font-weight: bold; text-shadow: 0 0 20px #ffde00; z-index: 10000; text-align: center; }
+        input[type="file"].hidden { display: none; }
+    </style>
+</head>
+<body>
+    <video autoplay muted loop playsinline id="bg-video">
+        <source src="bg_image.mp4" type="video/mp4">
+    </video>
+
+    <div id="loading-screen">
+        <video autoplay muted loop playsinline id="loading-video">
+            <source src="bg_loading.mp4" type="video/mp4">
+        </video>
+        <div class="loading-text">⚙️ Creating Your Video...<br><span style="font-size: 16px; color: white;">Please do not close this page</span></div>
+    </div>
+
+    <input type="file" id="imgPicker" class="hidden" accept="image/*" multiple>
+    <input type="file" id="vidPicker" class="hidden" accept="video/*" multiple>
+
+    <h1>🖼️ Image & Video Animator</h1>
+    <div class="box">
+        <div class="top-controls">
+            <div>
+                <label>Aspect Ratio</label>
+                <select id="aspect_ratio">
+                    <option value="16:9" selected>16:9 (YouTube)</option>
+                    <option value="9:16">9:16 (Shorts / Reels)</option>
+                    <option value="1:1">1:1 (Square)</option>
+                </select>
+            </div>
+            <div>
+                <label>Resolution</label>
+                <select id="resolution">
+                    <option value="720p" selected>720p (Fast & Best for Render)</option>
+                    <option value="1080p">1080p (Full HD)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="upload-row">
+            <button type="button" class="add-btn" onclick="document.getElementById('imgPicker').click()">＋ Upload Images</button>
+            <button type="button" class="add-btn vid" onclick="document.getElementById('vidPicker').click()">＋ Upload Videos</button>
+        </div>
+
+        <div class="clip-list" id="clipList">
+            <div class="empty-msg">Upload images or videos above. Prottekta file-e <b>From (sec)</b> ar <b>To (sec)</b> set korte parbe!</div>
+        </div>
+
+        <button type="button" class="submit-btn" id="generateBtn" onclick="generateVideo()">✨ Generate Animated Video</button>
+    </div>
+
+    <a href="/" class="back-link">⬅ Back to Home</a>
+
+<script>
+    let items = [];
+
+    function getNextStart() {
+        if (!items.length) return 0;
+        const lastEnd = parseFloat(items[items.length - 1].end_sec);
+        return isNaN(lastEnd) ? items.length * 5 : lastEnd;
+    }
+
+    document.getElementById('imgPicker').addEventListener('change', (e) => {
+        for (const f of e.target.files) {
+            const st = getNextStart();
+            items.push({ file: f, url: URL.createObjectURL(f), type: 'image', start_sec: st.toString(), end_sec: (st + 5).toString(), effect: 'zoom_in' });
+        }
+        e.target.value = '';
+        renderClips();
+    });
+
+    document.getElementById('vidPicker').addEventListener('change', (e) => {
+        for (const f of e.target.files) {
+            const st = getNextStart();
+            items.push({ file: f, url: URL.createObjectURL(f), type: 'video', start_sec: st.toString(), end_sec: (st + 5).toString(), effect: 'none' });
+        }
+        e.target.value = '';
+        renderClips();
+    });
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function calcDurText(st, en) {
+        const s = parseFloat(st);
+        const e = parseFloat(en);
+        if (!isNaN(s) && !isNaN(e) && e > s) return `⏱️ ${(e - s).toFixed(1)}s`;
+        return '⏱️ Invalid (To > From)';
+    }
+
+    function updateTime(idx, field, val) {
+        items[idx][field] = val;
+        const badge = document.getElementById(`i2v_dur_${idx}`);
+        if (badge) badge.innerText = calcDurText(items[idx].start_sec, items[idx].end_sec);
+    }
+
+    function moveItem(idx, delta) {
+        const t = idx + delta;
+        if (t < 0 || t >= items.length) return;
+        [items[idx], items[t]] = [items[t], items[idx]];
+        renderClips();
+    }
+
+    function removeItem(idx) {
+        items.splice(idx, 1);
+        renderClips();
+    }
+
+    function renderClips() {
+        const list = document.getElementById('clipList');
+        if (!items.length) {
+            list.innerHTML = '<div class="empty-msg">Upload images or videos above. Prottekta file-e <b>From (sec)</b> ar <b>To (sec)</b> set korte parbe!</div>';
+            return;
+        }
+        list.innerHTML = items.map((item, idx) => `
+            <div class="clip-card ${item.type === 'video' ? 'is-video' : ''}">
+                <div class="card-top">
+                    <span><b>#${idx + 1}</b> ${item.type === 'video' ? '🎥 Video' : '🖼️ Image'}</span>
+                    <div class="card-actions">
+                        <button type="button" class="mini-btn" onclick="moveItem(${idx}, -1)" title="Move Left">◀</button>
+                        <button type="button" class="mini-btn" onclick="moveItem(${idx}, 1)" title="Move Right">▶</button>
+                        <button type="button" class="mini-btn del" onclick="removeItem(${idx})" title="Remove">✕</button>
+                    </div>
+                </div>
+                <div class="thumb">
+                    ${item.type === 'video' ? `<video src="${item.url}" muted></video>` : `<img src="${item.url}">`}
+                </div>
+                <div class="fname" title="${escapeHtml(item.file.name)}">${escapeHtml(item.file.name)}</div>
+                <div class="time-grid">
+                    <div>
+                        <label>From (sec)</label>
+                        <input type="number" step="0.1" min="0" value="${escapeHtml(item.start_sec)}"
+                               oninput="updateTime(${idx}, 'start_sec', this.value)">
+                    </div>
+                    <div>
+                        <label>To (sec)</label>
+                        <input type="number" step="0.1" min="0" value="${escapeHtml(item.end_sec)}"
+                               oninput="updateTime(${idx}, 'end_sec', this.value)">
+                    </div>
+                </div>
+                <div class="dur-pill" id="i2v_dur_${idx}">${calcDurText(item.start_sec, item.end_sec)}</div>
+                <select onchange="items[${idx}].effect = this.value">
+                    <option value="zoom_in" ${item.effect==='zoom_in'?'selected':''}>Zoom In (Smooth)</option>
+                    <option value="zoom_out" ${item.effect==='zoom_out'?'selected':''}>Zoom Out</option>
+                    <option value="slide_right" ${item.effect==='slide_right'?'selected':''}>Slide Right</option>
+                    <option value="slide_left" ${item.effect==='slide_left'?'selected':''}>Slide Left</option>
+                    <option value="fade_in" ${item.effect==='fade_in'?'selected':''}>Fade In</option>
+                    <option value="fade_out" ${item.effect==='fade_out'?'selected':''}>Fade Out</option>
+                    <option value="none" ${item.effect==='none'?'selected':''}>No Effect (Original)</option>
+                </select>
+            </div>
+        `).join('');
+    }
+
+    async function generateVideo() {
+        if (!items.length) { alert('⚠️ Age kompokkhe ekta Image ba Video upload koro!'); return; }
+
+        const btn = document.getElementById('generateBtn');
+        btn.disabled = true;
+        document.getElementById('loading-screen').style.display = 'block';
+
+        try {
+            const formData = new FormData();
+            formData.append('aspect_ratio', document.getElementById('aspect_ratio').value);
+            formData.append('resolution', document.getElementById('resolution').value);
+
+            items.forEach((item, idx) => {
+                formData.append('media_files', item.file);
+                formData.append(`start_${idx}`, item.start_sec);
+                formData.append(`end_${idx}`, item.end_sec);
+                formData.append(`effect_${idx}`, item.effect);
+            });
+
+            const resp = await fetch('/process_image_to_video', { method: 'POST', body: formData });
+            const htmlText = await resp.text();
+            document.open();
+            document.write(htmlText);
+            document.close();
+        } catch (err) {
+            alert('❌ Error: ' + err.message);
+            document.getElementById('loading-screen').style.display = 'none';
+            btn.disabled = false;
+        }
+    }
+</script>
+</body>
+</html>
