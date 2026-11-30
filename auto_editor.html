@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Video Studio - Pro Video Editor</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0b0e14;
+            color: #e2e8f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .topbar {
+            height: 52px;
+            background: #121722;
+            border-bottom: 1px solid #232d3f;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 18px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+        .brand { font-size: 17px; font-weight: 700; color: #00d2ff; display: flex; align-items: center; gap: 8px; }
+        .top-actions { display: flex; align-items: center; gap: 10px; }
+        .btn-back {
+            background: #1c2433;
+            color: #cbd5e1;
+            border: 1px solid #303e54;
+            padding: 7px 14px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .btn-export {
+            background: linear-gradient(90deg, #00b4db, #0083b0);
+            color: #fff;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-export:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .upper-area {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 12px;
+            padding: 12px;
+            min-height: 290px;
+        }
+        @media (max-width: 900px) { .upper-area { grid-template-columns: 1fr; } }
+
+        .monitor-box {
+            background: #111620;
+            border: 1px solid #222c3e;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .monitor-header {
+            padding: 7px 12px;
+            background: #161d2b;
+            border-bottom: 1px solid #222c3e;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12.5px;
+            color: #94a3b8;
+        }
+        .monitor-stage {
+            height: 220px;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .monitor-stage img, .monitor-stage video {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        .monitor-empty {
+            color: #64748b;
+            font-size: 13px;
+            text-align: center;
+            padding: 15px;
+        }
+        .audio-player-bar {
+            background: #151c28;
+            border-top: 1px solid #222c3e;
+            padding: 7px 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .time-badge {
+            background: #00d2ff22;
+            color: #00d2ff;
+            border: 1px solid #00d2ff55;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 13.5px;
+            font-weight: 700;
+            min-width: 68px;
+            text-align: center;
+        }
+        .audio-player-bar audio { flex: 1; height: 30px; }
+
+        .inspector-box {
+            background: #111620;
+            border: 1px solid #222c3e;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .tabs-header {
+            display: flex;
+            background: #161d2b;
+            border-bottom: 1px solid #222c3e;
+        }
+        .tab-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            color: #94a3b8;
+            padding: 9px 6px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+        .tab-btn.active { color: #00d2ff; border-bottom-color: #00d2ff; background: #1c2536; }
+        .tab-content {
+            padding: 12px;
+            overflow-y: auto;
+            flex: 1;
+            display: none;
+        }
+        .tab-content.active { display: block; }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+        }
+        .field label { display: block; font-size: 11.5px; color: #94a3b8; margin-bottom: 3px; }
+        .field input, .field select, .field textarea {
+            width: 100%;
+            background: #0a0e14;
+            color: #fff;
+            border: 1px solid #2b384d;
+            border-radius: 5px;
+            padding: 6px 8px;
+            font-size: 12.5px;
+        }
+
+        .timeline-area {
+            flex: 1;
+            background: #0e131b;
+            border-top: 2px solid #233044;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+            gap: 10px;
+        }
+        .track-row {
+            display: flex;
+            background: #131a26;
+            border: 1px solid #233044;
+            border-radius: 8px;
+            min-height: 62px;
+            overflow: hidden;
+        }
+        @media (max-width: 700px) {
+            .track-row { flex-direction: column; }
+            .track-header { width: 100% !important; min-width: 100% !important; border-right: none !important; border-bottom: 1px solid #27354a; }
+        }
+        .track-header {
+            width: 175px;
+            min-width: 175px;
+            background: #182130;
+            border-right: 1px solid #27354a;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            gap: 7px;
+        }
+        .track-title { font-size: 12.5px; font-weight: 700; color: #e2e8f0; }
+        .plus-btn-row { display: flex; gap: 5px; flex-wrap: wrap; }
+        .plus-btn {
+            background: #0ea5e922;
+            color: #38bdf8;
+            border: 1px solid #38bdf866;
+            border-radius: 5px;
+            padding: 4px 8px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .plus-btn:hover { background: #0ea5e944; color: #fff; }
+        .plus-btn.img-btn { color: #fbbf24; border-color: #fbbf2466; background: #fbbf241a; }
+        .plus-btn.img-btn:hover { background: #fbbf2433; }
+
+        .track-lane {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px;
+        }
+
+        .visual-grid-lane {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+            gap: 10px;
+            padding: 10px;
+            align-items: start;
+        }
+        .lane-empty { color: #64748b; font-size: 12px; font-style: italic; grid-column: 1 / -1; }
+
+        .audio-clip {
+            background: #1b2838;
+            border: 1px solid #2f4561;
+            border-left: 4px solid #22c55e;
+            border-radius: 6px;
+            padding: 6px 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+        .audio-clip.bgm { border-left-color: #a855f7; }
+        .audio-clip.sfx { border-left-color: #f97316; }
+        .clip-btn {
+            background: #0f172a;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .clip-btn:hover { background: #334155; }
+        .clip-btn.dup { color: #38bdf8; border-color: #0284c7; }
+        .clip-btn.del { color: #f87171; border-color: #7f1d1d; }
+
+        .visual-clip {
+            background: #172030;
+            border: 1px solid #2e4059;
+            border-top: 3px solid #fbbf24;
+            border-radius: 7px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            transition: border-color 0.12s;
+        }
+        .visual-clip.is-video { border-top-color: #38bdf8; }
+        .v-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; gap: 4px; }
+        .v-actions { display: flex; gap: 3px; flex-wrap: wrap; }
+        .v-thumb {
+            height: 82px;
+            background: #000;
+            border-radius: 4px;
+            overflow: hidden;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .v-thumb img, .v-thumb video { width: 100%; height: 100%; object-fit: cover; }
+        .v-name { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .v-times { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .v-times label { font-size: 10.5px; color: #cbd5e1; display: flex; justify-content: space-between; margin-bottom: 2px; }
+        .snap-link { background: none; border: none; color: #38bdf8; font-size: 10px; cursor: pointer; padding: 0; text-decoration: underline; }
+        .v-times input, .visual-clip select {
+            width: 100%;
+            background: #0a0e14;
+            color: #fff;
+            border: 1px solid #475569;
+            border-radius: 4px;
+            padding: 6px 6px;
+            font-size: 12.5px;
+        }
+        .v-times input:focus { outline: none; border-color: #00d2ff; }
+        .dur-badge { font-size: 11px; color: #22c55e; font-weight: 600; text-align: right; }
+        input[type="file"].hidden-input { display: none; }
+    </style>
+</head>
+<body>
+
+<input type="file" id="voiceInput" class="hidden-input" accept="audio/*" multiple>
+<input type="file" id="bgmInput" class="hidden-input" accept="audio/*" multiple>
+<input type="file" id="imageInput" class="hidden-input" accept="image/*" multiple>
+<input type="file" id="videoInput" class="hidden-input" accept="video/*" multiple>
+<input type="file" id="sfxInput" class="hidden-input" accept="audio/*" multiple>
+
+<div class="topbar">
+    <div class="brand">🎬 AI Video Studio — Pro Editor</div>
+    <div class="top-actions">
+        <a href="/" class="btn-back">⬅ Dashboard</a>
+        <button type="button" class="btn-export" id="renderBtn" onclick="renderFinalVideo()">🚀 Export Final MP4</button>
+    </div>
+</div>
+
+<div class="upper-area">
+    <div class="monitor-box">
+        <div class="monitor-header">
+            <span id="monitorLabel">🖥️ Preview Monitor (Click any clip to preview)</span>
+            <span id="playingAudioLabel" style="color:#38bdf8;">No audio playing</span>
+        </div>
+        <div class="monitor-stage" id="monitorStage">
+            <div class="monitor-empty">Upload Audio, BGM, Images or Videos below.<br>Click any item to preview here.</div>
+        </div>
+        <div class="audio-player-bar">
+            <span class="time-badge" id="liveTimer">0.0s</span>
+            <audio id="mainAudioPlayer" controls></audio>
+        </div>
+    </div>
+
+    <div class="inspector-box">
+        <div class="tabs-header">
+            <button type="button" class="tab-btn active" onclick="switchTab('tabExport', this)">📐 Export & Trans</button>
+            <button type="button" class="tab-btn" onclick="switchTab('tabAudio', this)">🎛️ Audio Mix</button>
+            <button type="button" class="tab-btn" onclick="switchTab('tabSub', this)">💬 Subtitles</button>
+        </div>
+
+        <div id="tabExport" class="tab-content active">
+            <div class="form-grid">
+                <div class="field">
+                    <label>Aspect Ratio</label>
+                    <select id="aspect_ratio">
+                        <option value="16:9" selected>16:9 (YouTube)</option>
+                        <option value="9:16">9:16 (Shorts/Reels)</option>
+                        <option value="1:1">1:1 (Square)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Resolution</label>
+                    <select id="resolution">
+                        <option value="720p" selected>720p (Best for Render)</option>
+                        <option value="1080p">1080p (Full HD)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Transition</label>
+                    <select id="transition_type">
+                        <option value="none" selected>None (Exact Timing)</option>
+                        <option value="fade">Fade</option>
+                        <option value="dissolve">Dissolve</option>
+                        <option value="wipeleft">Wipe Left</option>
+                        <option value="wiperight">Wipe Right</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Transition Dur (s)</label>
+                    <input type="number" step="0.1" id="transition_duration" value="0.6">
+                </div>
+                <div class="field" style="grid-column: span 2;">
+                    <label>Max Video Duration (sec, 0 = full audio)</label>
+                    <input type="number" step="0.1" id="max_video_duration" value="0">
+                </div>
+            </div>
+        </div>
+
+        <div id="tabAudio" class="tab-content">
+            <div class="form-grid">
+                <div class="field"><label>Voice Volume</label><input type="number" step="0.1" id="voice_vol" value="1.0"></div>
+                <div class="field"><label>BGM Volume</label><input type="number" step="0.05" id="bgm_vol" value="0.25"></div>
+                <div class="field"><label>BGM Start (s)</label><input type="number" step="0.1" id="bgm_start" value="0"></div>
+                <div class="field"><label>BGM Dur (0=full)</label><input type="number" step="0.1" id="bgm_duration" value="0"></div>
+                <div class="field"><label>SFX Start (s)</label><input type="number" step="0.1" id="sfx_start" value="0"></div>
+                <div class="field"><label>SFX Volume</label><input type="number" step="0.1" id="sfx_vol" value="0.8"></div>
+                <div class="field"><label>Fade In (s)</label><input type="number" step="0.1" id="audio_fade_in" value="0"></div>
+                <div class="field"><label>Fade Out (s)</label><input type="number" step="0.1" id="audio_fade_out" value="0"></div>
+            </div>
+        </div>
+
+        <div id="tabSub" class="tab-content">
+            <div class="form-grid">
+                <div class="field">
+                    <label>Subtitle Mode</label>
+                    <select id="subtitle_mode">
+                        <option value="off" selected>Off</option>
+                        <option value="manual">Manual</option>
+                        <option value="auto">Auto (Whisper)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Language</label>
+                    <select id="subtitle_lang">
+                        <option value="bn" selected>Bengali</option>
+                        <option value="en">English</option>
+                        <option value="hi">Hindi</option>
+                    </select>
+                </div>
+                <div class="field"><label>Font Size</label><input type="number" id="subtitle_size" value="28"></div>
+                <div class="field"><label>Color</label><input type="color" id="subtitle_color" value="#ffffff" style="height:31px; padding:2px;"></div>
+                <div class="field" style="grid-column: span 2;">
+                    <label>Manual Subtitles (start_sec|end_sec|text)</label>
+                    <textarea id="custom_subtitles" rows="2" placeholder="0|4|First line&#10;4|8|Second line"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="timeline-area">
+
+    <div class="track-row">
+        <div class="track-header">
+            <div class="track-title">🎙️ 1. Voice Audio</div>
+            <div class="plus-btn-row">
+                <button type="button" class="plus-btn" onclick="document.getElementById('voiceInput').click()">＋ Audio</button>
+            </div>
+        </div>
+        <div class="track-lane" id="voiceLane">
+            <span class="lane-empty">Click "＋ Audio" to upload main voice track(s)...</span>
+        </div>
+    </div>
+
+    <div class="track-row">
+        <div class="track-header">
+            <div class="track-title">🎵 2. BGM Music</div>
+            <div class="plus-btn-row">
+                <button type="button" class="plus-btn" onclick="document.getElementById('bgmInput').click()">＋ BGM</button>
+            </div>
+        </div>
+        <div class="track-lane" id="bgmLane">
+            <span class="lane-empty">Click "＋ BGM" to add background music track(s)...</span>
+        </div>
+    </div>
+
+    <div class="track-row">
+        <div class="track-header">
+            <div class="track-title">🎞️ 3. Visual Track</div>
+            <div class="plus-btn-row">
+                <button type="button" class="plus-btn img-btn" onclick="document.getElementById('imageInput').click()">＋ Image</button>
+                <button type="button" class="plus-btn" onclick="document.getElementById('videoInput').click()">＋ Video</button>
+            </div>
+            <span style="font-size:10.5px; color:#94a3b8;">◀ ▶ = Age / Pore<br>⧉ = Duplicate<br>From / To = Sec</span>
+        </div>
+        <div class="visual-grid-lane" id="visualLane">
+            <span class="lane-empty">Click "＋ Image" or "＋ Video" to add clips. Prottektay From (sec) ar To (sec) likhte parbe!</span>
+        </div>
+    </div>
+
+    <div class="track-row">
+        <div class="track-header">
+            <div class="track-title">🔊 4. Sound FX</div>
+            <div class="plus-btn-row">
+                <button type="button" class="plus-btn" onclick="document.getElementById('sfxInput').click()">＋ SFX</button>
+            </div>
+        </div>
+        <div class="track-lane" id="sfxLane">
+            <span class="lane-empty">Click "＋ SFX" to add sound effect(s)...</span>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let voiceFiles = [];
+    let bgmFiles = [];
+    let sfxFiles = [];
+    let visualClips = [];
+
+    const mainAudioPlayer = document.getElementById('mainAudioPlayer');
+    const liveTimer = document.getElementById('liveTimer');
+
+    mainAudioPlayer.addEventListener('timeupdate', () => {
+        liveTimer.innerText = mainAudioPlayer.currentTime.toFixed(1) + 's';
+    });
+
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function previewAudioItem(url, label) {
+        mainAudioPlayer.src = url;
+        mainAudioPlayer.play();
+        document.getElementById('playingAudioLabel').innerText = '▶ ' + label;
+    }
+
+    function previewVisualItem(idx) {
+        const clip = visualClips[idx];
+        if (!clip) return;
+        const stage = document.getElementById('monitorStage');
+        document.getElementById('monitorLabel').innerText = `🖥️ Preview: ${clip.file.name}`;
+        if (clip.type === 'video') {
+            stage.innerHTML = `<video src="${clip.url}" controls autoplay></video>`;
+        } else {
+            stage.innerHTML = `<img src="${clip.url}" alt="preview">`;
+        }
+    }
+
+    document.getElementById('voiceInput').addEventListener('change', (e) => {
+        for (const f of e.target.files) voiceFiles.push({ file: f, url: URL.createObjectURL(f) });
+        e.target.value = '';
+        if (voiceFiles.length === 1) previewAudioItem(voiceFiles[0].url, 'Voice: ' + voiceFiles[0].file.name);
+        renderAudioLanes();
+    });
+
+    document.getElementById('bgmInput').addEventListener('change', (e) => {
+        for (const f of e.target.files) bgmFiles.push({ file: f, url: URL.createObjectURL(f) });
+        e.target.value = '';
+        renderAudioLanes();
+    });
+
+    document.getElementById('sfxInput').addEventListener('change', (e) => {
+        for (const f of e.target.files) sfxFiles.push({ file: f, url: URL.createObjectURL(f) });
+        e.target.value = '';
+        renderAudioLanes();
+    });
+
+    document.getElementById('imageInput').addEventListener('change', (e) => {
+        for (const f of e.target.files) {
+            visualClips.push({ file: f, url: URL.createObjectURL(f), type: 'image', start_sec: '', end_sec: '', effect: 'auto' });
+        }
+        e.target.value = '';
+        renderVisualLane();
+    });
+
+    document.getElementById('videoInput').addEventListener('change', (e) => {
+        for (const f of e.target.files) {
+            visualClips.push({ file: f, url: URL.createObjectURL(f), type: 'video', start_sec: '', end_sec: '', effect: 'auto' });
+        }
+        e.target.value = '';
+        renderVisualLane();
+    });
+
+    function moveClip(idx, delta) {
+        const target = idx + delta;
+        if (target < 0 || target >= visualClips.length) return;
+        [visualClips[idx], visualClips[target]] = [visualClips[target], visualClips[idx]];
+        renderVisualLane();
+    }
+
+    function duplicateClip(idx) {
+        const orig = visualClips[idx];
+        if (!orig) return;
+        visualClips.splice(idx + 1, 0, {
+            file: orig.file,
+            url: orig.url,
+            type: orig.type,
+            start_sec: '',
+            end_sec: '',
+            effect: orig.effect
+        });
+        renderVisualLane();
+    }
+
+    function renderAudioLanes() {
+        const vLane = document.getElementById('voiceLane');
+        vLane.innerHTML = voiceFiles.length ? voiceFiles.map((item, i) => `
+            <div class="audio-clip">
+                <span>🎙️ ${escapeHtml(item.file.name)}</span>
+                <button type="button" class="clip-btn" onclick="previewAudioItem('${item.url}', 'Voice: ${escapeHtml(item.file.name)}')">▶ Preview</button>
+                <button type="button" class="clip-btn del" onclick="voiceFiles.splice(${i},1);renderAudioLanes()">✕</button>
+            </div>
+        `).join('') : '<span class="lane-empty">Click "＋ Audio" to upload main voice track(s)...</span>';
+
+        const bLane = document.getElementById('bgmLane');
+        bLane.innerHTML = bgmFiles.length ? bgmFiles.map((item, i) => `
+            <div class="audio-clip bgm">
+                <span>🎵 ${escapeHtml(item.file.name)}</span>
+                <button type="button" class="clip-btn" onclick="previewAudioItem('${item.url}', 'BGM: ${escapeHtml(item.file.name)}')">▶ Preview</button>
+                <button type="button" class="clip-btn del" onclick="bgmFiles.splice(${i},1);renderAudioLanes()">✕</button>
+            </div>
+        `).join('') : '<span class="lane-empty">Click "＋ BGM" to add background music track(s)...</span>';
+
+        const sLane = document.getElementById('sfxLane');
+        sLane.innerHTML = sfxFiles.length ? sfxFiles.map((item, i) => `
+            <div class="audio-clip sfx">
+                <span>🔊 ${escapeHtml(item.file.name)}</span>
+                <button type="button" class="clip-btn" onclick="previewAudioItem('${item.url}', 'SFX: ${escapeHtml(item.file.name)}')">▶ Preview</button>
+                <button type="button" class="clip-btn del" onclick="sfxFiles.splice(${i},1);renderAudioLanes()">✕</button>
+            </div>
+        `).join('') : '<span class="lane-empty">Click "＋ SFX" to add sound effect(s)...</span>';
+    }
+
+    function formatClipDur(st, en) {
+        const s = st === '' ? 0 : parseFloat(st);
+        const e = parseFloat(en);
+        if (en !== '' && !isNaN(s) && !isNaN(e) && e > s) {
+            return `⏱️ Duration: ${(e - s).toFixed(1)}s`;
+        }
+        return '⏱️ Duration: Auto';
+    }
+
+    function updateClipTime(idx, field, val) {
+        visualClips[idx][field] = val;
+        const badge = document.getElementById(`clip_dur_${idx}`);
+        if (badge) badge.innerText = formatClipDur(visualClips[idx].start_sec, visualClips[idx].end_sec);
+    }
+
+    function snapTime(idx, field) {
+        const val = mainAudioPlayer.currentTime.toFixed(1);
+        visualClips[idx][field] = val;
+        const inp = document.getElementById(`${field}_${idx}`);
+        if (inp) inp.value = val;
+        const badge = document.getElementById(`clip_dur_${idx}`);
+        if (badge) badge.innerText = formatClipDur(visualClips[idx].start_sec, visualClips[idx].end_sec);
+    }
+
+    function renderVisualLane() {
+        const lane = document.getElementById('visualLane');
+        if (!visualClips.length) {
+            lane.innerHTML = '<span class="lane-empty">Click "＋ Image" or "＋ Video" to add clips. Prottektay From (sec) ar To (sec) likhte parbe!</span>';
+            return;
+        }
+        lane.innerHTML = visualClips.map((clip, idx) => `
+            <div class="visual-clip ${clip.type === 'video' ? 'is-video' : ''}">
+                <div class="v-top">
+                    <span><b>#${idx + 1}</b> ${clip.type === 'video' ? '🎥' : '🖼️'}</span>
+                    <div class="v-actions">
+                        <button type="button" class="clip-btn" onclick="moveClip(${idx}, -1)" title="Move Left (Age)">◀</button>
+                        <button type="button" class="clip-btn" onclick="moveClip(${idx}, 1)" title="Move Right (Pore)">▶</button>
+                        <button type="button" class="clip-btn dup" onclick="duplicateClip(${idx})" title="Duplicate">⧉</button>
+                        <button type="button" class="clip-btn" onclick="previewVisualItem(${idx})" title="Preview">👁️</button>
+                        <button type="button" class="clip-btn del" onclick="visualClips.splice(${idx},1);renderVisualLane()" title="Remove">✕</button>
+                    </div>
+                </div>
+                <div class="v-thumb" onclick="previewVisualItem(${idx})" title="Click to preview">
+                    ${clip.type === 'video' ? `<video src="${clip.url}" muted></video>` : `<img src="${clip.url}">`}
+                </div>
+                <div class="v-name" title="${escapeHtml(clip.file.name)}">${escapeHtml(clip.file.name)}</div>
+                <div class="v-times">
+                    <div>
+                        <label>From (sec) <button type="button" class="snap-link" onclick="snapTime(${idx},'start_sec')">Set</button></label>
+                        <input id="start_sec_${idx}" type="number" step="0.1" min="0" placeholder="0.0" value="${escapeHtml(clip.start_sec)}"
+                               oninput="updateClipTime(${idx}, 'start_sec', this.value)">
+                    </div>
+                    <div>
+                        <label>To (sec) <button type="button" class="snap-link" onclick="snapTime(${idx},'end_sec')">Set</button></label>
+                        <input id="end_sec_${idx}" type="number" step="0.1" min="0" placeholder="Auto" value="${escapeHtml(clip.end_sec)}"
+                               oninput="updateClipTime(${idx}, 'end_sec', this.value)">
+                    </div>
+                </div>
+                <div class="dur-badge" id="clip_dur_${idx}">${formatClipDur(clip.start_sec, clip.end_sec)}</div>
+                <select onchange="visualClips[${idx}].effect = this.value">
+                    <option value="auto" ${clip.effect==='auto'?'selected':''}>Auto Ken Burns</option>
+                    <option value="zoom_in" ${clip.effect==='zoom_in'?'selected':''}>Zoom In</option>
+                    <option value="zoom_out" ${clip.effect==='zoom_out'?'selected':''}>Zoom Out</option>
+                    <option value="pan_left" ${clip.effect==='pan_left'?'selected':''}>Pan Left</option>
+                    <option value="pan_right" ${clip.effect==='pan_right'?'selected':''}>Pan Right</option>
+                    <option value="fade_in_out" ${clip.effect==='fade_in_out'?'selected':''}>Fade In/Out</option>
+                    <option value="bw" ${clip.effect==='bw'?'selected':''}>B&amp;W</option>
+                </select>
+            </div>
+        `).join('');
+    }
+
+    async function renderFinalVideo() {
+        if (!voiceFiles.length) { alert('⚠️ Age Voice Audio add koro!'); return; }
+        if (!visualClips.length) { alert('⚠️ Age Image ba Video add koro!'); return; }
+
+        const btn = document.getElementById('renderBtn');
+        btn.disabled = true;
+        btn.innerText = '⏳ Exporting MP4...';
+
+        try {
+            const formData = new FormData();
+            voiceFiles.forEach(item => formData.append('audio', item.file));
+            bgmFiles.forEach(item => formData.append('bgm_files', item.file));
+            sfxFiles.forEach(item => formData.append('sfx_files', item.file));
+
+            visualClips.forEach((clip, idx) => {
+                formData.append('media_files', clip.file);
+                if (clip.start_sec !== '') formData.append(`start_${idx}`, clip.start_sec);
+                if (clip.end_sec !== '') formData.append(`end_${idx}`, clip.end_sec);
+                formData.append(`effect_${idx}`, clip.effect || 'auto');
+            });
+
+            const fields = [
+                'aspect_ratio', 'resolution', 'max_video_duration',
+                'transition_type', 'transition_duration',
+                'bgm_duration', 'bgm_start', 'voice_vol', 'bgm_vol',
+                'audio_fade_in', 'audio_fade_out', 'sfx_start', 'sfx_vol',
+                'subtitle_mode', 'subtitle_lang', 'subtitle_size',
+                'subtitle_color', 'custom_subtitles'
+            ];
+            fields.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) formData.append(id, el.value);
+            });
+
+            const resp = await fetch('/upload', { method: 'POST', body: formData });
+            const htmlText = await resp.text();
+            document.open();
+            document.write(htmlText);
+            document.close();
+        } catch (err) {
+            alert('❌ Error: ' + err.message);
+            btn.disabled = false;
+            btn.innerText = '🚀 Export Final MP4';
+        }
+    }
+</script>
+</body>
+</html>
