@@ -6,20 +6,32 @@
     <title>AI Video Studio - AI Story & Script Generator</title>
     <style>
         body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0a0a0a; color: white; padding: 30px; }
-        .container { max-width: 900px; margin: auto; background: rgba(20, 20, 20, 0.85); backdrop-filter: blur(15px); padding: 30px; border-radius: 15px; border: 1px solid rgba(0, 210, 255, 0.3); box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
-        h1 { color: #00d2ff; text-align: center; text-shadow: 0 0 15px rgba(0,210,255,0.5); }
-        .input-group { margin-bottom: 20px; }
-        textarea { width: 100%; height: 100px; background: #111; border: 1px solid #444; color: white; padding: 12px; border-radius: 8px; font-size: 15px; resize: none; outline: none; box-sizing: border-box; }
-        textarea:focus { border-color: #00d2ff; }
+        .container { max-width: 920px; margin: auto; background: rgba(20, 20, 20, 0.88); backdrop-filter: blur(15px); padding: 30px; border-radius: 15px; border: 1px solid rgba(0, 210, 255, 0.3); box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
+        h1 { color: #00d2ff; text-align: center; text-shadow: 0 0 15px rgba(0,210,255,0.5); margin-top: 0; }
+        .input-group { margin-bottom: 18px; }
+        label { display: block; margin-bottom: 6px; color: #bdefff; font-size: 14px; font-weight: 600; }
+        input[type="text"], select, textarea { width: 100%; background: #111; border: 1px solid #444; color: white; padding: 11px 12px; border-radius: 8px; font-size: 14px; outline: none; box-sizing: border-box; }
+        input[type="text"]:focus, select:focus, textarea:focus { border-color: #00d2ff; }
+        textarea { height: 100px; font-size: 15px; resize: vertical; }
+        .attach-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 18px; }
+        @media (max-width: 650px) { .attach-row { grid-template-columns: 1fr; } }
+        .attach-box { background: rgba(0, 0, 0, 0.45); border: 1px dashed #3b5978; border-radius: 10px; padding: 14px; }
+        .attach-box small { display: block; color: #9aa8b8; margin-top: 6px; font-size: 12px; }
+        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 15px; }
+        @media (max-width: 650px) { .btn-row { grid-template-columns: 1fr; } }
+        .transcribe-btn { background: linear-gradient(90deg, #ff9900, #ff5e00); color: #fff; border: none; padding: 12px 20px; font-size: 15px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.25s; }
+        .transcribe-btn:hover { transform: scale(1.01); filter: brightness(1.08); }
         .generate-btn { background: linear-gradient(90deg, #00d2ff, #3a7bd5); color: white; border: none; padding: 12px 25px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; width: 100%; transition: 0.3s; box-shadow: 0 0 15px rgba(0, 210, 255, 0.4); }
         .generate-btn:hover { transform: scale(1.01); box-shadow: 0 0 25px rgba(0, 210, 255, 0.7); }
-        
+        .transcript-box { margin-top: 20px; display: none; background: rgba(0, 0, 0, 0.6); border: 1px solid #2e4a62; border-radius: 10px; padding: 16px; }
+        .transcript-box h3 { margin-top: 0; color: #ffde00; font-size: 16px; }
+        .transcript-output { white-space: pre-wrap; font-size: 13.5px; color: #e2e8f0; background: #0c0f14; padding: 12px; border-radius: 8px; border: 1px solid #262d38; max-height: 260px; overflow-y: auto; }
+        .use-transcript-btn { margin-top: 10px; background: #1e3a5f; color: #7ce8ff; border: 1px solid #00d2ff; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+        .use-transcript-btn:hover { background: #00d2ff; color: #000; }
         .results-section { margin-top: 30px; display: none; }
         .scene-box { background: rgba(0, 0, 0, 0.6); border: 1px solid #333; border-radius: 8px; padding: 15px; margin-bottom: 15px; display: flex; flex-direction: column; gap: 8px; }
         .scene-title { color: #f5af19; font-weight: bold; font-size: 14px; }
         .scene-text { font-size: 13px; color: #ccc; }
-        .send-to-timeline { background: #1f4037; color: #99f2c8; border: 1px solid #99f2c8; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; align-self: flex-end; transition: 0.2s; }
-        .send-to-timeline:hover { background: #99f2c8; color: #000; }
         .back-link { display: block; text-align: center; margin-top: 20px; color: #aaa; text-decoration: none; }
         .back-link:hover { color: #00d2ff; }
     </style>
@@ -27,17 +39,55 @@
 <body>
     <div class="container">
         <h1>✨ AI Story & Script Generator</h1>
-        <p style="text-align: center; color: #aaa; font-size: 14px;">Enter a core theme or text to automatically generate a script and scene breakdown.</p>
-        
+        <p style="text-align: center; color: #aaa; font-size: 14px;">Enter a theme/prompt, or attach a link, image, or video to transcribe & generate scenes.</p>
+
         <div class="input-group">
+            <label for="media-link">🔗 Link (Optional — YouTube URL)</label>
+            <input type="text" id="media-link" placeholder="https://www.youtube.com/watch?v=... or Shorts link">
+        </div>
+
+        <div class="attach-row">
+            <div class="attach-box">
+                <label for="attach-image">🖼️ Attach Image(s) (Optional)</label>
+                <input type="file" id="attach-image" accept="image/*" multiple>
+                <small>Extracts visible text (OCR) if available & prepares image notes.</small>
+            </div>
+            <div class="attach-box">
+                <label for="attach-video">🎥 Attach Video(s) (Optional)</label>
+                <input type="file" id="attach-video" accept="video/*" multiple>
+                <small>Extracts speech transcript using FFmpeg + Whisper.</small>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label for="transcribe-lang">🌐 Transcript Language (For Video Audio)</label>
+            <select id="transcribe-lang">
+                <option value="en">English (en)</option>
+                <option value="bn">Bengali (bn)</option>
+                <option value="hi">Hindi (hi)</option>
+            </select>
+        </div>
+
+        <div class="btn-row">
+            <button type="button" class="transcribe-btn" id="transcribe-btn" onclick="transcribeAttached()">📝 Transcribe Link / Image / Video</button>
+            <button type="button" class="generate-btn" id="generate-btn" onclick="generateScript()">⚡ Generate Story & Scene Breakdown</button>
+        </div>
+
+        <div class="input-group">
+            <label for="story-prompt">✍️ Story Prompt / Script Text</label>
             <textarea id="story-prompt" placeholder="E.g., Write a motivational story about an old artisan finding new hope..."></textarea>
         </div>
-        <button class="generate-btn" onclick="generateScript()">⚡ Generate Story & Scene Breakdown</button>
+
+        <div class="transcript-box" id="transcript-box">
+            <h3>📄 Extracted Transcript & Media Notes</h3>
+            <div class="transcript-output" id="transcript-output"></div>
+            <button type="button" class="use-transcript-btn" onclick="copyTranscriptToPrompt()">📥 Put Transcript into Story Prompt</button>
+        </div>
 
         <div class="results-section" id="results-section">
             <h3 style="color: #00d2ff; border-bottom: 1px solid #333; padding-bottom: 8px;">🎬 Generated Scene Breakdown</h3>
             <div id="scenes-container"></div>
-            <button class="generate-btn" style="background: linear-gradient(90deg, #1f4037, #99f2c8); color: #000; margin-top: 15px;" onclick="importToTimeline()">🚀 Export All Scenes to Timeline Editor</button>
+            <button type="button" class="generate-btn" style="background: linear-gradient(90deg, #1f4037, #99f2c8); color: #000; margin-top: 15px;" onclick="importToTimeline()">🚀 Export All Scenes to Timeline Editor</button>
         </div>
 
         <a href="/auto_editor" class="back-link">⬅ Back to Timeline Editor</a>
@@ -45,16 +95,88 @@
 
     <script>
         let currentScenes = [];
+        let latestTranscriptText = "";
 
-        async function generateScript() {
-            let promptText = document.getElementById('story-prompt').value;
-            if(!promptText.trim()) {
-                alert("⚠️ Please enter a prompt or text first!");
+        async function transcribeAttached() {
+            const urlVal = document.getElementById('media-link').value.trim();
+            const imgInput = document.getElementById('attach-image');
+            const vidInput = document.getElementById('attach-video');
+            const langVal = document.getElementById('transcribe-lang').value;
+            const btn = document.getElementById('transcribe-btn');
+
+            const hasImages = imgInput.files && imgInput.files.length > 0;
+            const hasVideos = vidInput.files && vidInput.files.length > 0;
+
+            if (!urlVal && !hasImages && !hasVideos) {
+                alert("⚠️ Please enter a YouTube link or attach an image/video first!");
                 return;
             }
 
-            event.target.innerText = "⏳ Generating with AI...";
-            
+            const originalText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = "⏳ Transcribing...";
+
+            try {
+                const formData = new FormData();
+                formData.append('url', urlVal);
+                formData.append('language', langVal);
+
+                if (hasImages) {
+                    for (const f of imgInput.files) {
+                        formData.append('images', f);
+                    }
+                }
+                if (hasVideos) {
+                    for (const f of vidInput.files) {
+                        formData.append('videos', f);
+                    }
+                }
+
+                const res = await fetch('/transcribe_media', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (data.status === 'success' || data.status === 'partial') {
+                    latestTranscriptText = data.combined_text || "";
+                    document.getElementById('transcript-output').innerText = data.report_text || latestTranscriptText || "No text extracted.";
+                    document.getElementById('transcript-box').style.display = 'block';
+                } else {
+                    alert("❌ " + (data.message || "Could not transcribe."));
+                }
+            } catch (e) {
+                alert("❌ Error while transcribing.");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = originalText;
+            }
+        }
+
+        function copyTranscriptToPrompt() {
+            if (!latestTranscriptText.trim()) return;
+            const promptEl = document.getElementById('story-prompt');
+            promptEl.value = promptEl.value.trim()
+                ? (promptEl.value.trim() + "\n\n" + latestTranscriptText.trim())
+                : latestTranscriptText.trim();
+        }
+
+        async function generateScript() {
+            let promptText = document.getElementById('story-prompt').value;
+            if (!promptText.trim() && latestTranscriptText.trim()) {
+                promptText = latestTranscriptText.trim();
+                document.getElementById('story-prompt').value = promptText;
+            }
+            if (!promptText.trim()) {
+                alert("⚠️ Please enter a prompt or transcribe media first!");
+                return;
+            }
+
+            const btn = document.getElementById('generate-btn');
+            const originalText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = "⏳ Generating with AI...";
+
             try {
                 let res = await fetch('/generate_story', {
                     method: 'POST',
@@ -62,23 +184,25 @@
                     body: JSON.stringify({ prompt: promptText })
                 });
                 let data = await res.json();
-                
-                if(data.status === 'success') {
+
+                if (data.status === 'success') {
                     currentScenes = data.scenes;
                     renderScenes(currentScenes);
                     document.getElementById('results-section').style.display = 'block';
                 }
-            } catch(e) {
+            } catch (e) {
                 alert("Error generating story.");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = originalText;
             }
-            event.target.innerText = "⚡ Generate Story & Scene Breakdown";
         }
 
         function renderScenes(scenes) {
             let container = document.getElementById('scenes-container');
             container.innerHTML = '';
-            
-            scenes.forEach((scene, index) => {
+
+            scenes.forEach((scene) => {
                 let box = document.createElement('div');
                 box.className = 'scene-box';
                 box.innerHTML = `
