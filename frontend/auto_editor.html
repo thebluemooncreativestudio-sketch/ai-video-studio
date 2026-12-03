@@ -57,7 +57,7 @@
             grid-template-columns: 1.4fr 1fr;
             gap: 12px;
             padding: 12px;
-            min-height: 300px;
+            min-height: 310px;
         }
         @media (max-width: 900px) { .upper-area { grid-template-columns: 1fr; } }
 
@@ -104,7 +104,7 @@
             cursor: pointer;
         }
         .monitor-stage {
-            height: 220px;
+            height: 230px;
             background: #000;
             display: flex;
             align-items: center;
@@ -112,29 +112,123 @@
             overflow: hidden;
             position: relative;
         }
-        .monitor-stage img, .monitor-stage video {
-            max-width: 100%;
-            max-height: 100%;
+        .stage-layer {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .stage-layer img, .stage-layer video {
+            width: 100%;
+            height: 100%;
             object-fit: contain;
+            will-change: transform, opacity, filter;
         }
         .monitor-empty {
             color: #64748b;
             font-size: 13px;
             text-align: center;
             padding: 15px;
+            z-index: 2;
         }
         .scene-overlay {
             position: absolute;
             bottom: 8px;
             left: 10px;
-            background: rgba(0, 0, 0, 0.72);
+            background: rgba(0, 0, 0, 0.78);
             color: #ffde00;
-            padding: 4px 9px;
+            padding: 4px 10px;
             border-radius: 5px;
             font-size: 11.5px;
             font-weight: 600;
             pointer-events: none;
+            z-index: 10;
         }
+        .flash-overlay {
+            position: absolute;
+            inset: 0;
+            background: #fff;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 9;
+        }
+
+        /* Real-Time Clip Motion Animations */
+        @keyframes animZoomIn {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.22); }
+        }
+        @keyframes animZoomOut {
+            0% { transform: scale(1.22); }
+            100% { transform: scale(1); }
+        }
+        @keyframes animPanLeft {
+            0% { transform: scale(1.16) translateX(4%); }
+            100% { transform: scale(1.16) translateX(-4%); }
+        }
+        @keyframes animPanRight {
+            0% { transform: scale(1.16) translateX(-4%); }
+            100% { transform: scale(1.16) translateX(4%); }
+        }
+        @keyframes animFadeInOut {
+            0% { opacity: 0; transform: scale(1.03); }
+            18% { opacity: 1; transform: scale(1.06); }
+            82% { opacity: 1; transform: scale(1.1); }
+            100% { opacity: 0; transform: scale(1.12); }
+        }
+        @keyframes animPulse {
+            0%, 100% { transform: scale(1.02); }
+            50% { transform: scale(1.11); }
+        }
+
+        /* Real-Time Cinematic Scene-to-Scene Transitions */
+        @keyframes transFadeIn {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+        @keyframes transFadeOut {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        @keyframes transZoomThroughIn {
+            0% { opacity: 0; transform: scale(1.45); filter: blur(6px); }
+            100% { opacity: 1; transform: scale(1); filter: blur(0); }
+        }
+        @keyframes transZoomThroughOut {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0.75); filter: blur(6px); }
+        }
+        @keyframes transWhipLeftIn {
+            0% { transform: translateX(100%); filter: blur(8px); }
+            100% { transform: translateX(0); filter: blur(0); }
+        }
+        @keyframes transWhipLeftOut {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); filter: blur(8px); }
+        }
+        @keyframes transWhipRightIn {
+            0% { transform: translateX(-100%); filter: blur(8px); }
+            100% { transform: translateX(0); filter: blur(0); }
+        }
+        @keyframes transWhipRightOut {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(100%); filter: blur(8px); }
+        }
+        @keyframes transSlideUpIn {
+            0% { transform: translateY(100%); opacity: 0.4; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes transBlurIn {
+            0% { opacity: 0; filter: blur(18px); transform: scale(1.08); }
+            100% { opacity: 1; filter: blur(0); transform: scale(1); }
+        }
+        @keyframes transFlashBang {
+            0% { opacity: 0.95; }
+            100% { opacity: 0; }
+        }
+
         .audio-player-bar {
             background: #151c28;
             border-top: 1px solid #222c3e;
@@ -269,7 +363,7 @@
         .visual-grid-lane {
             flex: 1;
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
             gap: 10px;
             padding: 10px;
             align-items: start;
@@ -316,7 +410,7 @@
         .visual-clip.is-video { border-top-color: #38bdf8; }
         .visual-clip.active-playing {
             border-color: #22c55e;
-            box-shadow: 0 0 12px rgba(34, 197, 94, 0.5);
+            box-shadow: 0 0 14px rgba(34, 197, 94, 0.55);
         }
         .v-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; gap: 4px; }
         .v-actions { display: flex; gap: 3px; flex-wrap: wrap; }
@@ -341,10 +435,20 @@
             color: #fff;
             border: 1px solid #475569;
             border-radius: 4px;
-            padding: 6px 6px;
-            font-size: 12.5px;
+            padding: 5px 6px;
+            font-size: 12px;
         }
-        .v-times input:focus { outline: none; border-color: #00d2ff; }
+        .v-times input:focus, .visual-clip select:focus { outline: none; border-color: #00d2ff; }
+        .v-select-group label {
+            display: block;
+            font-size: 10px;
+            color: #94a3b8;
+            margin-bottom: 2px;
+        }
+        .v-select-group select.trans-select {
+            border-color: #a855f788;
+            color: #e9d5ff;
+        }
         .dur-badge { font-size: 11px; color: #22c55e; font-weight: 600; text-align: right; }
         input[type="file"].hidden-input { display: none; }
     </style>
@@ -375,7 +479,7 @@
             </div>
         </div>
         <div class="monitor-stage" id="monitorStage">
-            <div class="monitor-empty">Audio ar Image/Video upload kore <b>▶ Play Synced Preview</b> click koro!<br>Second onujayi scene nije thekei change hobe.</div>
+            <div class="monitor-empty">Audio ar Image/Video upload kore <b>▶ Play Synced Preview</b> click koro!<br>Prottek clip-er Zoom/Fade effect ar Cinematic Transition live cholbe.</div>
         </div>
         <div class="audio-player-bar">
             <span class="time-badge" id="liveTimer">0.0s</span>
@@ -408,18 +512,18 @@
                     </select>
                 </div>
                 <div class="field">
-                    <label>Transition</label>
+                    <label>Global Transition Fallback</label>
                     <select id="transition_type">
-                        <option value="none" selected>None (Exact Timing)</option>
-                        <option value="fade">Fade</option>
-                        <option value="dissolve">Dissolve</option>
-                        <option value="wipeleft">Wipe Left</option>
-                        <option value="wiperight">Wipe Right</option>
+                        <option value="fade" selected>Cinematic Fade</option>
+                        <option value="dissolve">Cross Dissolve</option>
+                        <option value="wipeleft">Whip Left</option>
+                        <option value="wiperight">Whip Right</option>
+                        <option value="none">None (Hard Cut)</option>
                     </select>
                 </div>
                 <div class="field">
                     <label>Transition Dur (s)</label>
-                    <input type="number" step="0.1" id="transition_duration" value="0.6">
+                    <input type="number" step="0.1" id="transition_duration" value="0.7">
                 </div>
                 <div class="field" style="grid-column: span 2;">
                     <label>Max Video Duration (sec, 0 = full audio)</label>
@@ -504,10 +608,10 @@
                 <button type="button" class="plus-btn" onclick="document.getElementById('videoInput').click()">＋ Video</button>
                 <button type="button" class="plus-btn sort-btn" onclick="sortClipsByTime()">🔢 Sort</button>
             </div>
-            <span style="font-size:10.5px; color:#94a3b8;">From/To dilei auto<br>serially sajano hobe!</span>
+            <span style="font-size:10.5px; color:#94a3b8;">Prottektay Effect +<br>Cinematic Transition<br>select kore preview koro!</span>
         </div>
         <div class="visual-grid-lane" id="visualLane">
-            <span class="lane-empty">Click "＋ Image" or "＋ Video" to add clips. Prottektay From (sec) ar To (sec) likhte parbe!</span>
+            <span class="lane-empty">Click "＋ Image" or "＋ Video" to add clips. Prottektay From (sec), To (sec), Motion Effect ar Cinematic Transition choose korte parbe!</span>
         </div>
     </div>
 
@@ -547,6 +651,7 @@
     mainAudioPlayer.addEventListener('seeked', () => {
         if (visualClips.length) {
             isSyncMode = true;
+            currentPreviewIdx = -1;
             syncVisualToTime(mainAudioPlayer.currentTime, !mainAudioPlayer.paused);
         }
     });
@@ -562,6 +667,55 @@
         const vid = document.querySelector('#monitorStage video');
         if (vid && isSyncMode) vid.pause();
     });
+
+    function getMotionAnimationStyle(effect, durSec, idx) {
+        const d = Math.max(1.5, durSec || 5);
+        const autoPool = ['zoom_in', 'zoom_out', 'pan_left', 'pan_right'];
+        const chosen = effect === 'auto' ? autoPool[idx % autoPool.length] : effect;
+
+        switch (chosen) {
+            case 'zoom_in':
+                return `animation: animZoomIn ${d}s ease-in-out forwards;`;
+            case 'zoom_out':
+                return `animation: animZoomOut ${d}s ease-in-out forwards;`;
+            case 'pan_left':
+                return `animation: animPanLeft ${d}s ease-in-out forwards;`;
+            case 'pan_right':
+                return `animation: animPanRight ${d}s ease-in-out forwards;`;
+            case 'fade_in_out':
+                return `animation: animFadeInOut ${d}s ease-in-out forwards;`;
+            case 'pulse':
+                return `animation: animPulse 2.4s ease-in-out infinite;`;
+            case 'bw':
+                return `filter: grayscale(100%) contrast(1.12); animation: animZoomIn ${d}s ease-in-out forwards;`;
+            default:
+                return '';
+        }
+    }
+
+    function getTransitionNames(transType) {
+        const td = Math.max(0.2, parseFloat(document.getElementById('transition_duration').value) || 0.7);
+        switch (transType) {
+            case 'fade':
+                return { inAnim: `transFadeIn ${td}s ease forwards`, outAnim: `transFadeOut ${td}s ease forwards`, flash: false };
+            case 'dissolve':
+                return { inAnim: `transFadeIn ${td * 1.2}s linear forwards`, outAnim: `transFadeOut ${td * 1.2}s linear forwards`, flash: false };
+            case 'zoom_through':
+                return { inAnim: `transZoomThroughIn ${td}s cubic-bezier(0.22,1,0.36,1) forwards`, outAnim: `transZoomThroughOut ${td}s ease forwards`, flash: false };
+            case 'wipeleft':
+                return { inAnim: `transWhipLeftIn ${td}s cubic-bezier(0.22,1,0.36,1) forwards`, outAnim: `transWhipLeftOut ${td}s cubic-bezier(0.22,1,0.36,1) forwards`, flash: false };
+            case 'wiperight':
+                return { inAnim: `transWhipRightIn ${td}s cubic-bezier(0.22,1,0.36,1) forwards`, outAnim: `transWhipRightOut ${td}s cubic-bezier(0.22,1,0.36,1) forwards`, flash: false };
+            case 'slide_up':
+                return { inAnim: `transSlideUpIn ${td}s cubic-bezier(0.22,1,0.36,1) forwards`, outAnim: `transFadeOut ${td}s ease forwards`, flash: false };
+            case 'blur':
+                return { inAnim: `transBlurIn ${td}s ease-out forwards`, outAnim: `transFadeOut ${td}s ease forwards`, flash: false };
+            case 'flash':
+                return { inAnim: `transFadeIn ${td * 0.6}s ease forwards`, outAnim: `transFadeOut ${td * 0.6}s ease forwards`, flash: true };
+            default:
+                return null;
+        }
+    }
 
     function getClipTimelineRanges() {
         const totalAudio = (mainAudioPlayer.duration && !isNaN(mainAudioPlayer.duration)) ? mainAudioPlayer.duration : 0;
@@ -585,8 +739,58 @@
             let start = s !== null ? s : cursor;
             let end = (e !== null && e > start) ? e : (start + autoDur);
             cursor = end;
-            return { idx, start, end, clip: c };
+            return { idx, start, end, dur: Math.max(0.5, end - start), clip: c };
         });
+    }
+
+    function renderStageClip(match, prevClip, currentTime, isPlaying) {
+        const stage = document.getElementById('monitorStage');
+        const c = match.clip;
+        const motionStyle = getMotionAnimationStyle(c.effect, match.dur, match.idx);
+
+        // Determine transition from previous clip (or global fallback if set on clip)
+        let transChoice = prevClip ? (prevClip.transition || 'none') : 'none';
+        if (transChoice === 'global') {
+            transChoice = document.getElementById('transition_type').value || 'none';
+        }
+        const transObj = prevClip ? getTransitionNames(transChoice) : null;
+
+        const oldLayer = stage.querySelector('.stage-layer.active-layer');
+        let outgoingHtml = '';
+        if (oldLayer && transObj) {
+            outgoingHtml = `<div class="stage-layer" style="z-index:2; animation:${transObj.outAnim};">${oldLayer.innerHTML}</div>`;
+        }
+
+        const inStyle = transObj ? `z-index:3; animation:${transObj.inAnim};` : 'z-index:3;';
+        const mediaHtml = c.type === 'video'
+            ? `<video id="syncVideoEl" src="${c.url}" style="${motionStyle}" muted playsinline></video>`
+            : `<img src="${c.url}" style="${motionStyle}" alt="preview">`;
+
+        const flashHtml = (transObj && transObj.flash)
+            ? `<div class="flash-overlay" style="animation: transFlashBang 0.45s ease-out forwards;"></div>`
+            : '';
+
+        const badgeText = `#${match.idx + 1} (${match.start.toFixed(1)}s–${match.end.toFixed(1)}s) | Effect: ${c.effect.toUpperCase()}${transChoice !== 'none' ? ' | Trans: ' + transChoice.toUpperCase() : ''}`;
+
+        stage.innerHTML = `
+            ${outgoingHtml}
+            <div class="stage-layer active-layer" style="${inStyle}">
+                ${mediaHtml}
+            </div>
+            ${flashHtml}
+            <div class="scene-overlay">${badgeText}</div>
+        `;
+
+        if (c.type === 'video') {
+            const vEl = document.getElementById('syncVideoEl');
+            if (vEl) {
+                vEl.onloadedmetadata = () => {
+                    const offset = Math.max(0, currentTime - match.start);
+                    if (vEl.duration) vEl.currentTime = offset % vEl.duration;
+                    if (isPlaying) vEl.play().catch(() => {});
+                };
+            }
+        }
     }
 
     function syncVisualToTime(currentTime, isPlaying) {
@@ -607,26 +811,10 @@
         }
 
         if (currentPreviewIdx !== match.idx) {
+            const prevClip = (currentPreviewIdx >= 0 && visualClips[currentPreviewIdx]) ? visualClips[currentPreviewIdx] : null;
             currentPreviewIdx = match.idx;
-            const c = match.clip;
-            document.getElementById('monitorLabel').innerText = `🎬 Synced: #${match.idx + 1} ${c.file.name}`;
-            if (c.type === 'video') {
-                stage.innerHTML = `
-                    <video id="syncVideoEl" src="${c.url}" muted playsinline></video>
-                    <div class="scene-overlay">#${match.idx + 1} (${match.start.toFixed(1)}s – ${match.end.toFixed(1)}s)</div>
-                `;
-                const vEl = document.getElementById('syncVideoEl');
-                vEl.onloadedmetadata = () => {
-                    const offset = Math.max(0, currentTime - match.start);
-                    if (vEl.duration) vEl.currentTime = offset % vEl.duration;
-                    if (isPlaying) vEl.play().catch(() => {});
-                };
-            } else {
-                stage.innerHTML = `
-                    <img src="${c.url}" alt="preview">
-                    <div class="scene-overlay">#${match.idx + 1} (${match.start.toFixed(1)}s – ${match.end.toFixed(1)}s)</div>
-                `;
-            }
+            document.getElementById('monitorLabel').innerText = `🎬 Synced: #${match.idx + 1} ${match.clip.file.name}`;
+            renderStageClip(match, prevClip, currentTime, isPlaying);
         } else if (match.clip.type === 'video') {
             const vEl = document.getElementById('syncVideoEl');
             if (vEl) {
@@ -689,12 +877,14 @@
         if (!clip) return;
         isSyncMode = false;
         currentPreviewIdx = idx;
-        const stage = document.getElementById('monitorStage');
-        document.getElementById('monitorLabel').innerText = `🖥️ Preview: #${idx + 1} ${clip.file.name}`;
-        if (clip.type === 'video') {
-            stage.innerHTML = `<video src="${clip.url}" controls autoplay></video>`;
-        } else {
-            stage.innerHTML = `<img src="${clip.url}" alt="preview">`;
+        const ranges = getClipTimelineRanges();
+        const match = ranges[idx] || { idx, start: 0, end: 5, dur: 5, clip };
+        document.getElementById('monitorLabel').innerText = `🖥️ Preview Effect: #${idx + 1} ${clip.file.name}`;
+        renderStageClip(match, null, 0, true);
+        const vEl = document.getElementById('syncVideoEl');
+        if (vEl) {
+            vEl.controls = true;
+            vEl.play().catch(() => {});
         }
     }
 
@@ -719,7 +909,15 @@
 
     document.getElementById('imageInput').addEventListener('change', (e) => {
         for (const f of e.target.files) {
-            visualClips.push({ file: f, url: URL.createObjectURL(f), type: 'image', start_sec: '', end_sec: '', effect: 'auto' });
+            visualClips.push({
+                file: f,
+                url: URL.createObjectURL(f),
+                type: 'image',
+                start_sec: '',
+                end_sec: '',
+                effect: 'zoom_in',
+                transition: 'fade'
+            });
         }
         e.target.value = '';
         renderVisualLane();
@@ -727,7 +925,15 @@
 
     document.getElementById('videoInput').addEventListener('change', (e) => {
         for (const f of e.target.files) {
-            visualClips.push({ file: f, url: URL.createObjectURL(f), type: 'video', start_sec: '', end_sec: '', effect: 'auto' });
+            visualClips.push({
+                file: f,
+                url: URL.createObjectURL(f),
+                type: 'video',
+                start_sec: '',
+                end_sec: '',
+                effect: 'none',
+                transition: 'zoom_through'
+            });
         }
         e.target.value = '';
         renderVisualLane();
@@ -749,7 +955,8 @@
             type: orig.type,
             start_sec: '',
             end_sec: '',
-            effect: orig.effect
+            effect: orig.effect,
+            transition: orig.transition
         });
         renderVisualLane();
     }
@@ -814,22 +1021,22 @@
     function renderVisualLane() {
         const lane = document.getElementById('visualLane');
         if (!visualClips.length) {
-            lane.innerHTML = '<span class="lane-empty">Click "＋ Image" or "＋ Video" to add clips. Prottektay From (sec) ar To (sec) likhte parbe!</span>';
+            lane.innerHTML = '<span class="lane-empty">Click "＋ Image" or "＋ Video" to add clips. Prottektay From (sec), To (sec), Motion Effect ar Cinematic Transition choose korte parbe!</span>';
             return;
         }
         lane.innerHTML = visualClips.map((clip, idx) => `
             <div class="visual-clip ${clip.type === 'video' ? 'is-video' : ''}">
                 <div class="v-top">
-                    <span><b>#${idx + 1}</b> ${clip.type === 'video' ? '🎥' : '🖼️'}</span>
+                    <span><b>#${idx + 1}</b> ${clip.type === 'video' ? '🎥 Video' : '🖼️ Image'}</span>
                     <div class="v-actions">
                         <button type="button" class="clip-btn" onclick="moveClip(${idx}, -1)" title="Move Left (Age)">◀</button>
                         <button type="button" class="clip-btn" onclick="moveClip(${idx}, 1)" title="Move Right (Pore)">▶</button>
                         <button type="button" class="clip-btn dup" onclick="duplicateClip(${idx})" title="Duplicate">⧉</button>
-                        <button type="button" class="clip-btn" onclick="previewVisualItem(${idx})" title="Preview">👁️</button>
+                        <button type="button" class="clip-btn" onclick="previewVisualItem(${idx})" title="Preview Effect">👁️</button>
                         <button type="button" class="clip-btn del" onclick="visualClips.splice(${idx},1);renderVisualLane()" title="Remove">✕</button>
                     </div>
                 </div>
-                <div class="v-thumb" onclick="previewVisualItem(${idx})" title="Click to preview">
+                <div class="v-thumb" onclick="previewVisualItem(${idx})" title="Click to preview effect">
                     ${clip.type === 'video' ? `<video src="${clip.url}" muted></video>` : `<img src="${clip.url}">`}
                 </div>
                 <div class="v-name" title="${escapeHtml(clip.file.name)}">${escapeHtml(clip.file.name)}</div>
@@ -848,15 +1055,36 @@
                     </div>
                 </div>
                 <div class="dur-badge" id="clip_dur_${idx}">${formatClipDur(clip.start_sec, clip.end_sec)}</div>
-                <select onchange="visualClips[${idx}].effect = this.value">
-                    <option value="auto" ${clip.effect==='auto'?'selected':''}>Auto Ken Burns</option>
-                    <option value="zoom_in" ${clip.effect==='zoom_in'?'selected':''}>Zoom In</option>
-                    <option value="zoom_out" ${clip.effect==='zoom_out'?'selected':''}>Zoom Out</option>
-                    <option value="pan_left" ${clip.effect==='pan_left'?'selected':''}>Pan Left</option>
-                    <option value="pan_right" ${clip.effect==='pan_right'?'selected':''}>Pan Right</option>
-                    <option value="fade_in_out" ${clip.effect==='fade_in_out'?'selected':''}>Fade In/Out</option>
-                    <option value="bw" ${clip.effect==='bw'?'selected':''}>B&amp;W</option>
-                </select>
+
+                <div class="v-select-group">
+                    <label>🎞️ Clip Motion Effect</label>
+                    <select onchange="visualClips[${idx}].effect = this.value; previewVisualItem(${idx});">
+                        <option value="none" ${clip.effect==='none'?'selected':''}>None (Original)</option>
+                        <option value="auto" ${clip.effect==='auto'?'selected':''}>Auto Ken Burns</option>
+                        <option value="zoom_in" ${clip.effect==='zoom_in'?'selected':''}>Zoom In</option>
+                        <option value="zoom_out" ${clip.effect==='zoom_out'?'selected':''}>Zoom Out</option>
+                        <option value="pan_left" ${clip.effect==='pan_left'?'selected':''}>Pan Left</option>
+                        <option value="pan_right" ${clip.effect==='pan_right'?'selected':''}>Pan Right</option>
+                        <option value="fade_in_out" ${clip.effect==='fade_in_out'?'selected':''}>Fade In / Out</option>
+                        <option value="pulse" ${clip.effect==='pulse'?'selected':''}>Cinematic Pulse</option>
+                        <option value="bw" ${clip.effect==='bw'?'selected':''}>B&amp;W Drama</option>
+                    </select>
+                </div>
+
+                <div class="v-select-group">
+                    <label>✨ Transition to Next Clip</label>
+                    <select class="trans-select" onchange="visualClips[${idx}].transition = this.value">
+                        <option value="none" ${clip.transition==='none'?'selected':''}>None (Hard Cut)</option>
+                        <option value="fade" ${clip.transition==='fade'?'selected':''}>Cinematic Fade</option>
+                        <option value="dissolve" ${clip.transition==='dissolve'?'selected':''}>Cross Dissolve</option>
+                        <option value="zoom_through" ${clip.transition==='zoom_through'?'selected':''}>Zoom Through (Cinematic)</option>
+                        <option value="wipeleft" ${clip.transition==='wipeleft'?'selected':''}>Whip Pan Left</option>
+                        <option value="wiperight" ${clip.transition==='wiperight'?'selected':''}>Whip Pan Right</option>
+                        <option value="slide_up" ${clip.transition==='slide_up'?'selected':''}>Cinematic Slide Up</option>
+                        <option value="blur" ${clip.transition==='blur'?'selected':''}>Dream Blur Dissolve</option>
+                        <option value="flash" ${clip.transition==='flash'?'selected':''}>White Flash Cut</option>
+                    </select>
+                </div>
             </div>
         `).join('');
     }
@@ -881,6 +1109,7 @@
                 if (clip.start_sec !== '') formData.append(`start_${idx}`, clip.start_sec);
                 if (clip.end_sec !== '') formData.append(`end_${idx}`, clip.end_sec);
                 formData.append(`effect_${idx}`, clip.effect || 'auto');
+                formData.append(`trans_${idx}`, clip.transition || 'none');
             });
 
             const fields = [
