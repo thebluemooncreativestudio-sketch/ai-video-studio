@@ -17,36 +17,41 @@
         }
 
         .topbar {
-            height: 52px;
+            min-height: 54px;
             background: #121722;
             border-bottom: 1px solid #232d3f;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 18px;
+            padding: 8px 16px;
+            gap: 10px;
+            flex-wrap: wrap;
             position: sticky;
             top: 0;
-            z-index: 20;
+            z-index: 30;
         }
-        .brand { font-size: 17px; font-weight: 700; color: #00d2ff; display: flex; align-items: center; gap: 8px; }
-        .top-actions { display: flex; align-items: center; gap: 10px; }
-        .btn-back {
+        .brand { font-size: 16.5px; font-weight: 700; color: #00d2ff; display: flex; align-items: center; gap: 8px; }
+        .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .btn-back, .btn-util {
             background: #1c2433;
             color: #cbd5e1;
             border: 1px solid #303e54;
-            padding: 7px 14px;
+            padding: 6px 12px;
             border-radius: 6px;
             text-decoration: none;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 600;
+            cursor: pointer;
         }
+        .btn-util.save { color: #4ade80; border-color: #16a34a88; }
+        .btn-util.load { color: #fbbf24; border-color: #ca8a0488; }
         .btn-export {
             background: linear-gradient(90deg, #00b4db, #0083b0);
             color: #fff;
             border: none;
-            padding: 8px 18px;
+            padding: 7px 16px;
             border-radius: 6px;
-            font-size: 13.5px;
+            font-size: 13px;
             font-weight: 700;
             cursor: pointer;
         }
@@ -57,7 +62,7 @@
             grid-template-columns: 1.4fr 1fr;
             gap: 12px;
             padding: 12px;
-            min-height: 310px;
+            min-height: 320px;
         }
         @media (max-width: 900px) { .upper-area { grid-template-columns: 1fr; } }
 
@@ -92,7 +97,6 @@
             font-weight: 700;
             cursor: pointer;
         }
-        .btn-sync:hover { background: #15803d; }
         .btn-stop {
             background: #dc2626;
             color: #fff;
@@ -104,7 +108,7 @@
             cursor: pointer;
         }
         .monitor-stage {
-            height: 230px;
+            height: 240px;
             background: #000;
             display: flex;
             align-items: center;
@@ -144,7 +148,30 @@
             font-size: 11.5px;
             font-weight: 600;
             pointer-events: none;
-            z-index: 10;
+            z-index: 12;
+        }
+        .stage-text-overlay {
+            position: absolute;
+            left: 50%;
+            top: 22%;
+            transform: translate(-50%, -50%);
+            z-index: 11;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-weight: 700;
+            text-align: center;
+            pointer-events: none;
+            white-space: pre-line;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.85);
+        }
+        .stage-sticker-overlay {
+            position: absolute;
+            right: 14px;
+            top: 12px;
+            z-index: 11;
+            font-size: 32px;
+            pointer-events: none;
+            filter: drop-shadow(0 3px 8px rgba(0,0,0,0.7));
         }
         .flash-overlay {
             position: absolute;
@@ -152,25 +179,25 @@
             background: #fff;
             opacity: 0;
             pointer-events: none;
-            z-index: 9;
+            z-index: 10;
         }
 
-        /* Real-Time Clip Motion Animations */
+        /* Animations */
         @keyframes animZoomIn {
             0% { transform: scale(1); }
-            100% { transform: scale(1.22); }
+            100% { transform: scale(1.24); }
         }
         @keyframes animZoomOut {
-            0% { transform: scale(1.22); }
+            0% { transform: scale(1.24); }
             100% { transform: scale(1); }
         }
         @keyframes animPanLeft {
-            0% { transform: scale(1.16) translateX(4%); }
-            100% { transform: scale(1.16) translateX(-4%); }
+            0% { transform: scale(1.18) translateX(4%); }
+            100% { transform: scale(1.18) translateX(-4%); }
         }
         @keyframes animPanRight {
-            0% { transform: scale(1.16) translateX(-4%); }
-            100% { transform: scale(1.16) translateX(4%); }
+            0% { transform: scale(1.18) translateX(-4%); }
+            100% { transform: scale(1.18) translateX(4%); }
         }
         @keyframes animFadeInOut {
             0% { opacity: 0; transform: scale(1.03); }
@@ -180,18 +207,12 @@
         }
         @keyframes animPulse {
             0%, 100% { transform: scale(1.02); }
-            50% { transform: scale(1.11); }
+            50% { transform: scale(1.12); }
         }
 
-        /* Real-Time Cinematic Scene-to-Scene Transitions */
-        @keyframes transFadeIn {
-            0% { opacity: 0; }
-            100% { opacity: 1; }
-        }
-        @keyframes transFadeOut {
-            0% { opacity: 1; }
-            100% { opacity: 0; }
-        }
+        /* Transitions */
+        @keyframes transFadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+        @keyframes transFadeOut { 0% { opacity: 1; } 100% { opacity: 0; } }
         @keyframes transZoomThroughIn {
             0% { opacity: 0; transform: scale(1.45); filter: blur(6px); }
             100% { opacity: 1; transform: scale(1); filter: blur(0); }
@@ -270,7 +291,7 @@
             border: none;
             color: #94a3b8;
             padding: 9px 6px;
-            font-size: 12.5px;
+            font-size: 12px;
             font-weight: 600;
             cursor: pointer;
             border-bottom: 2px solid transparent;
@@ -313,16 +334,21 @@
             background: #131a26;
             border: 1px solid #233044;
             border-radius: 8px;
-            min-height: 62px;
+            min-height: 64px;
             overflow: hidden;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .track-row.drag-over-drop {
+            border-color: #00d2ff !important;
+            background: #0ea5e918 !important;
         }
         @media (max-width: 700px) {
             .track-row { flex-direction: column; }
             .track-header { width: 100% !important; min-width: 100% !important; border-right: none !important; border-bottom: 1px solid #27354a; }
         }
         .track-header {
-            width: 175px;
-            min-width: 175px;
+            width: 185px;
+            min-width: 185px;
             background: #182130;
             border-right: 1px solid #27354a;
             padding: 10px;
@@ -346,9 +372,7 @@
             align-items: center;
             gap: 4px;
         }
-        .plus-btn:hover { background: #0ea5e944; color: #fff; }
         .plus-btn.img-btn { color: #fbbf24; border-color: #fbbf2466; background: #fbbf241a; }
-        .plus-btn.img-btn:hover { background: #fbbf2433; }
         .plus-btn.sort-btn { color: #4ade80; border-color: #4ade8066; background: #4ade801a; }
 
         .track-lane {
@@ -363,7 +387,7 @@
         .visual-grid-lane {
             flex: 1;
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
             gap: 10px;
             padding: 10px;
             align-items: start;
@@ -405,40 +429,62 @@
             display: flex;
             flex-direction: column;
             gap: 6px;
-            transition: border-color 0.15s, box-shadow 0.15s;
+            cursor: grab;
+            transition: transform 0.18s ease, border-color 0.15s, box-shadow 0.15s;
         }
+        .visual-clip:active { cursor: grabbing; }
         .visual-clip.is-video { border-top-color: #38bdf8; }
         .visual-clip.active-playing {
             border-color: #22c55e;
             box-shadow: 0 0 14px rgba(34, 197, 94, 0.55);
         }
+        .visual-clip.drag-target {
+            border-color: #38bdf8;
+            transform: scale(1.02);
+        }
+
+        /* Hover Zoom & Video Play */
+        .visual-clip:hover .v-thumb {
+            transform: scale(1.06);
+            z-index: 5;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.75);
+        }
         .v-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; gap: 4px; }
         .v-actions { display: flex; gap: 3px; flex-wrap: wrap; }
         .v-thumb {
-            height: 82px;
+            height: 88px;
             background: #000;
-            border-radius: 4px;
+            border-radius: 5px;
             overflow: hidden;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
+            position: relative;
+            transition: transform 0.22s ease, box-shadow 0.22s ease;
         }
-        .v-thumb img, .v-thumb video { width: 100%; height: 100%; object-fit: cover; }
+        .v-thumb img, .v-thumb video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
         .v-name { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .v-times { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
         .v-times label { font-size: 10.5px; color: #cbd5e1; display: flex; justify-content: space-between; margin-bottom: 2px; }
         .snap-link { background: none; border: none; color: #38bdf8; font-size: 10px; cursor: pointer; padding: 0; text-decoration: underline; }
-        .v-times input, .visual-clip select {
+        .v-times input, .visual-clip select, .visual-clip input[type="text"] {
             width: 100%;
             background: #0a0e14;
             color: #fff;
             border: 1px solid #475569;
             border-radius: 4px;
-            padding: 5px 6px;
-            font-size: 12px;
+            padding: 4px 6px;
+            font-size: 11.5px;
         }
-        .v-times input:focus, .visual-clip select:focus { outline: none; border-color: #00d2ff; }
+        .v-times input:focus, .visual-clip select:focus, .visual-clip input[type="text"]:focus {
+            outline: none;
+            border-color: #00d2ff;
+        }
         .v-select-group label {
             display: block;
             font-size: 10px;
@@ -460,12 +506,15 @@
 <input type="file" id="imageInput" class="hidden-input" accept="image/*" multiple>
 <input type="file" id="videoInput" class="hidden-input" accept="video/*" multiple>
 <input type="file" id="sfxInput" class="hidden-input" accept="audio/*" multiple>
+<input type="file" id="projectLoadInput" class="hidden-input" accept=".json">
 
 <div class="topbar">
     <div class="brand">🎬 AI Video Studio — Pro Editor</div>
     <div class="top-actions">
+        <button type="button" class="btn-util save" onclick="saveProjectLocal()">💾 Save Project</button>
+        <button type="button" class="btn-util load" onclick="document.getElementById('projectLoadInput').click()">📂 Load</button>
         <a href="/" class="btn-back">⬅ Dashboard</a>
-        <button type="button" class="btn-export" id="renderBtn" onclick="renderFinalVideo()">🚀 Export Final MP4</button>
+        <button type="button" class="btn-export" id="renderBtn" onclick="renderFinalVideo()">🚀 Export to Downloads</button>
     </div>
 </div>
 
@@ -479,7 +528,7 @@
             </div>
         </div>
         <div class="monitor-stage" id="monitorStage">
-            <div class="monitor-empty">Audio ar Image/Video upload kore <b>▶ Play Synced Preview</b> click koro!<br>Prottek clip-er Zoom/Fade effect ar Cinematic Transition live cholbe.</div>
+            <div class="monitor-empty">File drag-and-drop ba <b>＋ Image / ＋ Video</b> diye add koro.<br>Clip-er opor hover korle boro hobe + video cholbe; <b>▶ Play Synced Preview</b>-e sob sync hobe!</div>
         </div>
         <div class="audio-player-bar">
             <span class="time-badge" id="liveTimer">0.0s</span>
@@ -489,9 +538,9 @@
 
     <div class="inspector-box">
         <div class="tabs-header">
-            <button type="button" class="tab-btn active" onclick="switchTab('tabExport', this)">📐 Export & Trans</button>
-            <button type="button" class="tab-btn" onclick="switchTab('tabAudio', this)">🎛️ Audio Mix</button>
-            <button type="button" class="tab-btn" onclick="switchTab('tabSub', this)">💬 Subtitles</button>
+            <button type="button" class="tab-btn active" onclick="switchTab('tabExport', this)">📐 Export &amp; Trans</button>
+            <button type="button" class="tab-btn" onclick="switchTab('tabOverlay', this)">✍️ Text &amp; Sticker</button>
+            <button type="button" class="tab-btn" onclick="switchTab('tabAudio', this)">🎛️ Audio &amp; Sub</button>
         </div>
 
         <div id="tabExport" class="tab-content active">
@@ -507,12 +556,12 @@
                 <div class="field">
                     <label>Resolution</label>
                     <select id="resolution">
-                        <option value="720p" selected>720p (Best for Render)</option>
+                        <option value="720p" selected>720p (Render Safe)</option>
                         <option value="1080p">1080p (Full HD)</option>
                     </select>
                 </div>
                 <div class="field">
-                    <label>Global Transition Fallback</label>
+                    <label>Default Transition</label>
                     <select id="transition_type">
                         <option value="fade" selected>Cinematic Fade</option>
                         <option value="dissolve">Cross Dissolve</option>
@@ -532,39 +581,54 @@
             </div>
         </div>
 
+        <div id="tabOverlay" class="tab-content">
+            <div class="form-grid">
+                <div class="field" style="grid-column: span 2;">
+                    <label>Overlay Text (Preview &amp; Export)</label>
+                    <input type="text" id="overlay_text" placeholder="Jemon: Motivational Story / Lake Town Studio" oninput="refreshOverlayPreview()">
+                </div>
+                <div class="field">
+                    <label>Sticker Emoji</label>
+                    <select id="overlay_sticker" onchange="refreshOverlayPreview()">
+                        <option value="" selected>None</option>
+                        <option value="✨">✨ Sparkles</option>
+                        <option value="🔥">🔥 Fire</option>
+                        <option value="❤️">❤️ Heart</option>
+                        <option value="🎬">🎬 Cinema</option>
+                        <option value="🌙">🌙 Moon</option>
+                        <option value="⭐">⭐ Star</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Text Color</label>
+                    <input type="color" id="overlay_text_color" value="#ffffff" style="height:31px; padding:2px;" oninput="refreshOverlayPreview()">
+                </div>
+                <div class="field">
+                    <label>Text Size (px)</label>
+                    <input type="number" id="overlay_text_size" value="22" min="12" max="64" oninput="refreshOverlayPreview()">
+                </div>
+                <div class="field">
+                    <label>Text Position Y (%)</label>
+                    <input type="number" id="overlay_text_y" value="20" min="5" max="90" oninput="refreshOverlayPreview()">
+                </div>
+            </div>
+        </div>
+
         <div id="tabAudio" class="tab-content">
             <div class="form-grid">
                 <div class="field"><label>Voice Volume</label><input type="number" step="0.1" id="voice_vol" value="1.0"></div>
                 <div class="field"><label>BGM Volume</label><input type="number" step="0.05" id="bgm_vol" value="0.25"></div>
                 <div class="field"><label>BGM Start (s)</label><input type="number" step="0.1" id="bgm_start" value="0"></div>
-                <div class="field"><label>BGM Dur (0=full)</label><input type="number" step="0.1" id="bgm_duration" value="0"></div>
                 <div class="field"><label>SFX Start (s)</label><input type="number" step="0.1" id="sfx_start" value="0"></div>
                 <div class="field"><label>SFX Volume</label><input type="number" step="0.1" id="sfx_vol" value="0.8"></div>
-                <div class="field"><label>Fade In (s)</label><input type="number" step="0.1" id="audio_fade_in" value="0"></div>
-                <div class="field"><label>Fade Out (s)</label><input type="number" step="0.1" id="audio_fade_out" value="0"></div>
-            </div>
-        </div>
-
-        <div id="tabSub" class="tab-content">
-            <div class="form-grid">
                 <div class="field">
                     <label>Subtitle Mode</label>
                     <select id="subtitle_mode">
                         <option value="off" selected>Off</option>
                         <option value="manual">Manual</option>
-                        <option value="auto">Auto (Whisper)</option>
+                        <option value="auto">Auto</option>
                     </select>
                 </div>
-                <div class="field">
-                    <label>Language</label>
-                    <select id="subtitle_lang">
-                        <option value="bn" selected>Bengali</option>
-                        <option value="en">English</option>
-                        <option value="hi">Hindi</option>
-                    </select>
-                </div>
-                <div class="field"><label>Font Size</label><input type="number" id="subtitle_size" value="28"></div>
-                <div class="field"><label>Color</label><input type="color" id="subtitle_color" value="#ffffff" style="height:31px; padding:2px;"></div>
                 <div class="field" style="grid-column: span 2;">
                     <label>Manual Subtitles (start_sec|end_sec|text)</label>
                     <textarea id="custom_subtitles" rows="2" placeholder="0|4|First line&#10;4|8|Second line"></textarea>
@@ -576,19 +640,20 @@
 
 <div class="timeline-area">
 
-    <div class="track-row">
+    <div class="track-row" id="voiceRow" ondragover="allowFileDrop(event, 'voiceRow')" ondragleave="clearFileDrop('voiceRow')" ondrop="handleTrackFileDrop(event, 'voice', 'voiceRow')">
         <div class="track-header">
             <div class="track-title">🎙️ 1. Voice Audio</div>
             <div class="plus-btn-row">
                 <button type="button" class="plus-btn" onclick="document.getElementById('voiceInput').click()">＋ Audio</button>
             </div>
+            <span style="font-size:10px; color:#94a3b8;">Audio file drag &amp; drop o korte paro</span>
         </div>
         <div class="track-lane" id="voiceLane">
-            <span class="lane-empty">Click "＋ Audio" to upload main voice track(s)...</span>
+            <span class="lane-empty">Click "＋ Audio" or drag audio file here...</span>
         </div>
     </div>
 
-    <div class="track-row">
+    <div class="track-row" id="bgmRow" ondragover="allowFileDrop(event, 'bgmRow')" ondragleave="clearFileDrop('bgmRow')" ondrop="handleTrackFileDrop(event, 'bgm', 'bgmRow')">
         <div class="track-header">
             <div class="track-title">🎵 2. BGM Music</div>
             <div class="plus-btn-row">
@@ -596,11 +661,11 @@
             </div>
         </div>
         <div class="track-lane" id="bgmLane">
-            <span class="lane-empty">Click "＋ BGM" to add background music track(s)...</span>
+            <span class="lane-empty">Click "＋ BGM" or drag BGM file here...</span>
         </div>
     </div>
 
-    <div class="track-row">
+    <div class="track-row" id="visualRow" ondragover="allowFileDrop(event, 'visualRow')" ondragleave="clearFileDrop('visualRow')" ondrop="handleTrackFileDrop(event, 'visual', 'visualRow')">
         <div class="track-header">
             <div class="track-title">🎞️ 3. Visual Track</div>
             <div class="plus-btn-row">
@@ -608,14 +673,14 @@
                 <button type="button" class="plus-btn" onclick="document.getElementById('videoInput').click()">＋ Video</button>
                 <button type="button" class="plus-btn sort-btn" onclick="sortClipsByTime()">🔢 Sort</button>
             </div>
-            <span style="font-size:10.5px; color:#94a3b8;">Prottektay Effect +<br>Cinematic Transition<br>select kore preview koro!</span>
+            <span style="font-size:10px; color:#94a3b8;">• Clip drag kore serial bodlao<br>• Image/Video drop kore upload koro<br>• Hover korle boro + video play hobe</span>
         </div>
         <div class="visual-grid-lane" id="visualLane">
-            <span class="lane-empty">Click "＋ Image" or "＋ Video" to add clips. Prottektay From (sec), To (sec), Motion Effect ar Cinematic Transition choose korte parbe!</span>
+            <span class="lane-empty">Drag &amp; drop Image/Video files here or click "＋ Image" / "＋ Video".</span>
         </div>
     </div>
 
-    <div class="track-row">
+    <div class="track-row" id="sfxRow" ondragover="allowFileDrop(event, 'sfxRow')" ondragleave="clearFileDrop('sfxRow')" ondrop="handleTrackFileDrop(event, 'sfx', 'sfxRow')">
         <div class="track-header">
             <div class="track-title">🔊 4. Sound FX</div>
             <div class="plus-btn-row">
@@ -623,7 +688,7 @@
             </div>
         </div>
         <div class="track-lane" id="sfxLane">
-            <span class="lane-empty">Click "＋ SFX" to add sound effect(s)...</span>
+            <span class="lane-empty">Click "＋ SFX" or drag SFX file here...</span>
         </div>
     </div>
 
@@ -636,6 +701,7 @@
     let visualClips = [];
     let currentPreviewIdx = -1;
     let isSyncMode = false;
+    let draggedClipIdx = null;
 
     const mainAudioPlayer = document.getElementById('mainAudioPlayer');
     const liveTimer = document.getElementById('liveTimer');
@@ -668,26 +734,154 @@
         if (vid && isSyncMode) vid.pause();
     });
 
-    function getMotionAnimationStyle(effect, durSec, idx) {
-        const d = Math.max(1.5, durSec || 5);
+    // Drag & Drop external files into tracks
+    function allowFileDrop(ev, rowId) {
+        if (ev.dataTransfer && ev.dataTransfer.types && Array.from(ev.dataTransfer.types).includes('Files')) {
+            ev.preventDefault();
+            document.getElementById(rowId)?.classList.add('drag-over-drop');
+        }
+    }
+
+    function clearFileDrop(rowId) {
+        document.getElementById(rowId)?.classList.remove('drag-over-drop');
+    }
+
+    function handleTrackFileDrop(ev, kind, rowId) {
+        clearFileDrop(rowId);
+        if (!ev.dataTransfer || !ev.dataTransfer.files || !ev.dataTransfer.files.length) return;
+        ev.preventDefault();
+        const files = Array.from(ev.dataTransfer.files);
+
+        if (kind === 'voice') {
+            files.forEach(f => {
+                if (f.type.startsWith('audio/')) voiceFiles.push({ file: f, url: URL.createObjectURL(f) });
+            });
+            if (voiceFiles.length && !mainAudioPlayer.src) mainAudioPlayer.src = voiceFiles[0].url;
+            renderAudioLanes();
+        } else if (kind === 'bgm') {
+            files.forEach(f => {
+                if (f.type.startsWith('audio/')) bgmFiles.push({ file: f, url: URL.createObjectURL(f) });
+            });
+            renderAudioLanes();
+        } else if (kind === 'sfx') {
+            files.forEach(f => {
+                if (f.type.startsWith('audio/')) sfxFiles.push({ file: f, url: URL.createObjectURL(f) });
+            });
+            renderAudioLanes();
+        } else if (kind === 'visual') {
+            files.forEach(f => {
+                if (f.type.startsWith('video/')) {
+                    visualClips.push(createVisualClipObj(f, 'video'));
+                } else if (f.type.startsWith('image/')) {
+                    visualClips.push(createVisualClipObj(f, 'image'));
+                }
+            });
+            renderVisualLane();
+        }
+    }
+
+    function createVisualClipObj(file, type) {
+        return {
+            file,
+            url: URL.createObjectURL(file),
+            type,
+            start_sec: '',
+            end_sec: '',
+            crop_mode: 'fit',
+            speed: '1.0',
+            effect: type === 'image' ? 'zoom_in' : 'none',
+            transition: type === 'image' ? 'fade' : 'zoom_through',
+            clip_text: '',
+            clip_sticker: ''
+        };
+    }
+
+    // Clip card drag-and-drop serial sorting
+    function onClipDragStart(ev, idx) {
+        draggedClipIdx = idx;
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.setData('text/plain', String(idx));
+    }
+
+    function onClipDragOver(ev, idx) {
+        if (draggedClipIdx === null || draggedClipIdx === idx) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        document.querySelectorAll('.visual-clip').forEach((el, i) => {
+            el.classList.toggle('drag-target', i === idx);
+        });
+    }
+
+    function onClipDrop(ev, targetIdx) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        document.querySelectorAll('.visual-clip').forEach(el => el.classList.remove('drag-target'));
+        if (draggedClipIdx === null || draggedClipIdx === targetIdx) return;
+        const [moved] = visualClips.splice(draggedClipIdx, 1);
+        visualClips.splice(targetIdx, 0, moved);
+        draggedClipIdx = null;
+        currentPreviewIdx = -1;
+        renderVisualLane();
+    }
+
+    function onClipDragEnd() {
+        draggedClipIdx = null;
+        document.querySelectorAll('.visual-clip').forEach(el => el.classList.remove('drag-target'));
+    }
+
+    // Hover preview on thumbnail: enlarge + play video
+    function handleThumbHoverEnter(idx, thumbEl) {
+        const clip = visualClips[idx];
+        if (!clip) return;
+        if (clip.type === 'video') {
+            const v = thumbEl.querySelector('video');
+            if (v) {
+                v.playbackRate = parseFloat(clip.speed) || 1.0;
+                v.currentTime = parseFloat(clip.start_sec) || 0;
+                v.play().catch(() => {});
+            }
+        }
+    }
+
+    function handleThumbHoverLeave(idx, thumbEl) {
+        const clip = visualClips[idx];
+        if (clip && clip.type === 'video') {
+            const v = thumbEl.querySelector('video');
+            if (v) v.pause();
+        }
+    }
+
+    function getCropStyle(cropMode) {
+        switch (cropMode) {
+            case 'fill': return 'object-fit: cover; transform-origin: center center;';
+            case 'top_crop': return 'object-fit: cover; object-position: 50% 15%;';
+            case 'bottom_crop': return 'object-fit: cover; object-position: 50% 85%;';
+            case 'center_zoom': return 'object-fit: cover; transform: scale(1.25);';
+            default: return 'object-fit: contain;';
+        }
+    }
+
+    function getMotionAnimationStyle(effect, durSec, speedVal, idx) {
+        const sp = Math.max(0.25, parseFloat(speedVal) || 1.0);
+        const effectiveDur = Math.max(0.8, (durSec || 5) / sp);
         const autoPool = ['zoom_in', 'zoom_out', 'pan_left', 'pan_right'];
         const chosen = effect === 'auto' ? autoPool[idx % autoPool.length] : effect;
 
         switch (chosen) {
             case 'zoom_in':
-                return `animation: animZoomIn ${d}s ease-in-out forwards;`;
+                return `animation: animZoomIn ${effectiveDur}s ease-in-out forwards;`;
             case 'zoom_out':
-                return `animation: animZoomOut ${d}s ease-in-out forwards;`;
+                return `animation: animZoomOut ${effectiveDur}s ease-in-out forwards;`;
             case 'pan_left':
-                return `animation: animPanLeft ${d}s ease-in-out forwards;`;
+                return `animation: animPanLeft ${effectiveDur}s ease-in-out forwards;`;
             case 'pan_right':
-                return `animation: animPanRight ${d}s ease-in-out forwards;`;
+                return `animation: animPanRight ${effectiveDur}s ease-in-out forwards;`;
             case 'fade_in_out':
-                return `animation: animFadeInOut ${d}s ease-in-out forwards;`;
+                return `animation: animFadeInOut ${effectiveDur}s ease-in-out forwards;`;
             case 'pulse':
-                return `animation: animPulse 2.4s ease-in-out infinite;`;
+                return `animation: animPulse ${(2.4 / sp).toFixed(2)}s ease-in-out infinite;`;
             case 'bw':
-                return `filter: grayscale(100%) contrast(1.12); animation: animZoomIn ${d}s ease-in-out forwards;`;
+                return `filter: grayscale(100%) contrast(1.12); animation: animZoomIn ${effectiveDur}s ease-in-out forwards;`;
             default:
                 return '';
         }
@@ -743,12 +937,39 @@
         });
     }
 
+    function buildOverlayHtml(clip) {
+        const globalText = (document.getElementById('overlay_text')?.value || '').trim();
+        const globalSticker = document.getElementById('overlay_sticker')?.value || '';
+        const textColor = document.getElementById('overlay_text_color')?.value || '#ffffff';
+        const textSize = parseInt(document.getElementById('overlay_text_size')?.value || '22', 10);
+        const textY = parseInt(document.getElementById('overlay_text_y')?.value || '20', 10);
+
+        const finalText = (clip.clip_text && clip.clip_text.trim()) ? clip.clip_text.trim() : globalText;
+        const finalSticker = (clip.clip_sticker && clip.clip_sticker.trim()) ? clip.clip_sticker.trim() : globalSticker;
+
+        const textHtml = finalText
+            ? `<div class="stage-text-overlay" style="top:${textY}%; color:${textColor}; font-size:${textSize}px;">${escapeHtml(finalText)}</div>`
+            : '';
+        const stickerHtml = finalSticker
+            ? `<div class="stage-sticker-overlay">${escapeHtml(finalSticker)}</div>`
+            : '';
+        return textHtml + stickerHtml;
+    }
+
+    function refreshOverlayPreview() {
+        if (currentPreviewIdx >= 0 && visualClips[currentPreviewIdx]) {
+            const ranges = getClipTimelineRanges();
+            const match = ranges[currentPreviewIdx] || { idx: currentPreviewIdx, start: 0, end: 5, dur: 5, clip: visualClips[currentPreviewIdx] };
+            renderStageClip(match, null, mainAudioPlayer.currentTime || 0, !mainAudioPlayer.paused);
+        }
+    }
+
     function renderStageClip(match, prevClip, currentTime, isPlaying) {
         const stage = document.getElementById('monitorStage');
         const c = match.clip;
-        const motionStyle = getMotionAnimationStyle(c.effect, match.dur, match.idx);
+        const motionStyle = getMotionAnimationStyle(c.effect, match.dur, c.speed, match.idx);
+        const cropStyle = getCropStyle(c.crop_mode);
 
-        // Determine transition from previous clip (or global fallback if set on clip)
         let transChoice = prevClip ? (prevClip.transition || 'none') : 'none';
         if (transChoice === 'global') {
             transChoice = document.getElementById('transition_type').value || 'none';
@@ -763,20 +984,21 @@
 
         const inStyle = transObj ? `z-index:3; animation:${transObj.inAnim};` : 'z-index:3;';
         const mediaHtml = c.type === 'video'
-            ? `<video id="syncVideoEl" src="${c.url}" style="${motionStyle}" muted playsinline></video>`
-            : `<img src="${c.url}" style="${motionStyle}" alt="preview">`;
+            ? `<video id="syncVideoEl" src="${c.url}" style="${cropStyle} ${motionStyle}" muted playsinline></video>`
+            : `<img src="${c.url}" style="${cropStyle} ${motionStyle}" alt="preview">`;
 
         const flashHtml = (transObj && transObj.flash)
             ? `<div class="flash-overlay" style="animation: transFlashBang 0.45s ease-out forwards;"></div>`
             : '';
 
-        const badgeText = `#${match.idx + 1} (${match.start.toFixed(1)}s–${match.end.toFixed(1)}s) | Effect: ${c.effect.toUpperCase()}${transChoice !== 'none' ? ' | Trans: ' + transChoice.toUpperCase() : ''}`;
+        const badgeText = `#${match.idx + 1} (${match.start.toFixed(1)}s–${match.end.toFixed(1)}s) | ${c.effect.toUpperCase()} (${c.speed}x) | Crop: ${c.crop_mode}`;
 
         stage.innerHTML = `
             ${outgoingHtml}
             <div class="stage-layer active-layer" style="${inStyle}">
                 ${mediaHtml}
             </div>
+            ${buildOverlayHtml(c)}
             ${flashHtml}
             <div class="scene-overlay">${badgeText}</div>
         `;
@@ -784,9 +1006,12 @@
         if (c.type === 'video') {
             const vEl = document.getElementById('syncVideoEl');
             if (vEl) {
+                const sp = parseFloat(c.speed) || 1.0;
+                const trimStart = parseFloat(c.start_sec) || 0;
+                vEl.playbackRate = sp;
                 vEl.onloadedmetadata = () => {
-                    const offset = Math.max(0, currentTime - match.start);
-                    if (vEl.duration) vEl.currentTime = offset % vEl.duration;
+                    const offset = Math.max(0, currentTime - match.start) * sp;
+                    if (vEl.duration) vEl.currentTime = (trimStart + offset) % vEl.duration;
                     if (isPlaying) vEl.play().catch(() => {});
                 };
             }
@@ -818,6 +1043,7 @@
         } else if (match.clip.type === 'video') {
             const vEl = document.getElementById('syncVideoEl');
             if (vEl) {
+                vEl.playbackRate = parseFloat(match.clip.speed) || 1.0;
                 if (isPlaying && vEl.paused) vEl.play().catch(() => {});
                 if (!isPlaying && !vEl.paused) vEl.pause();
             }
@@ -879,11 +1105,12 @@
         currentPreviewIdx = idx;
         const ranges = getClipTimelineRanges();
         const match = ranges[idx] || { idx, start: 0, end: 5, dur: 5, clip };
-        document.getElementById('monitorLabel').innerText = `🖥️ Preview Effect: #${idx + 1} ${clip.file.name}`;
+        document.getElementById('monitorLabel').innerText = `🖥️ Preview: #${idx + 1} ${clip.file.name}`;
         renderStageClip(match, null, 0, true);
         const vEl = document.getElementById('syncVideoEl');
         if (vEl) {
             vEl.controls = true;
+            vEl.playbackRate = parseFloat(clip.speed) || 1.0;
             vEl.play().catch(() => {});
         }
     }
@@ -908,33 +1135,13 @@
     });
 
     document.getElementById('imageInput').addEventListener('change', (e) => {
-        for (const f of e.target.files) {
-            visualClips.push({
-                file: f,
-                url: URL.createObjectURL(f),
-                type: 'image',
-                start_sec: '',
-                end_sec: '',
-                effect: 'zoom_in',
-                transition: 'fade'
-            });
-        }
+        for (const f of e.target.files) visualClips.push(createVisualClipObj(f, 'image'));
         e.target.value = '';
         renderVisualLane();
     });
 
     document.getElementById('videoInput').addEventListener('change', (e) => {
-        for (const f of e.target.files) {
-            visualClips.push({
-                file: f,
-                url: URL.createObjectURL(f),
-                type: 'video',
-                start_sec: '',
-                end_sec: '',
-                effect: 'none',
-                transition: 'zoom_through'
-            });
-        }
+        for (const f of e.target.files) visualClips.push(createVisualClipObj(f, 'video'));
         e.target.value = '';
         renderVisualLane();
     });
@@ -949,15 +1156,7 @@
     function duplicateClip(idx) {
         const orig = visualClips[idx];
         if (!orig) return;
-        visualClips.splice(idx + 1, 0, {
-            file: orig.file,
-            url: orig.url,
-            type: orig.type,
-            start_sec: '',
-            end_sec: '',
-            effect: orig.effect,
-            transition: orig.transition
-        });
+        visualClips.splice(idx + 1, 0, { ...orig, start_sec: '', end_sec: '' });
         renderVisualLane();
     }
 
@@ -969,7 +1168,7 @@
                 <button type="button" class="clip-btn" onclick="previewAudioItem('${item.url}', 'Voice: ${escapeHtml(item.file.name)}')">▶ Load</button>
                 <button type="button" class="clip-btn del" onclick="voiceFiles.splice(${i},1);renderAudioLanes()">✕</button>
             </div>
-        `).join('') : '<span class="lane-empty">Click "＋ Audio" to upload main voice track(s)...</span>';
+        `).join('') : '<span class="lane-empty">Click "＋ Audio" or drag audio file here...</span>';
 
         const bLane = document.getElementById('bgmLane');
         bLane.innerHTML = bgmFiles.length ? bgmFiles.map((item, i) => `
@@ -978,7 +1177,7 @@
                 <button type="button" class="clip-btn" onclick="previewAudioItem('${item.url}', 'BGM: ${escapeHtml(item.file.name)}')">▶ Play</button>
                 <button type="button" class="clip-btn del" onclick="bgmFiles.splice(${i},1);renderAudioLanes()">✕</button>
             </div>
-        `).join('') : '<span class="lane-empty">Click "＋ BGM" to add background music track(s)...</span>';
+        `).join('') : '<span class="lane-empty">Click "＋ BGM" or drag BGM file here...</span>';
 
         const sLane = document.getElementById('sfxLane');
         sLane.innerHTML = sfxFiles.length ? sfxFiles.map((item, i) => `
@@ -987,16 +1186,16 @@
                 <button type="button" class="clip-btn" onclick="previewAudioItem('${item.url}', 'SFX: ${escapeHtml(item.file.name)}')">▶ Play</button>
                 <button type="button" class="clip-btn del" onclick="sfxFiles.splice(${i},1);renderAudioLanes()">✕</button>
             </div>
-        `).join('') : '<span class="lane-empty">Click "＋ SFX" to add sound effect(s)...</span>';
+        `).join('') : '<span class="lane-empty">Click "＋ SFX" or drag SFX file here...</span>';
     }
 
     function formatClipDur(st, en) {
         const s = st === '' ? 0 : parseFloat(st);
         const e = parseFloat(en);
         if (en !== '' && !isNaN(s) && !isNaN(e) && e > s) {
-            return `⏱️ Duration: ${(e - s).toFixed(1)}s`;
+            return `⏱️ Dur: ${(e - s).toFixed(1)}s`;
         }
-        return '⏱️ Duration: Auto';
+        return '⏱️ Dur: Auto';
     }
 
     function updateClipTime(idx, field, val) {
@@ -1021,25 +1220,37 @@
     function renderVisualLane() {
         const lane = document.getElementById('visualLane');
         if (!visualClips.length) {
-            lane.innerHTML = '<span class="lane-empty">Click "＋ Image" or "＋ Video" to add clips. Prottektay From (sec), To (sec), Motion Effect ar Cinematic Transition choose korte parbe!</span>';
+            lane.innerHTML = '<span class="lane-empty">Drag &amp; drop Image/Video files here or click "＋ Image" / "＋ Video".</span>';
             return;
         }
         lane.innerHTML = visualClips.map((clip, idx) => `
-            <div class="visual-clip ${clip.type === 'video' ? 'is-video' : ''}">
+            <div class="visual-clip ${clip.type === 'video' ? 'is-video' : ''}"
+                 draggable="true"
+                 ondragstart="onClipDragStart(event, ${idx})"
+                 ondragover="onClipDragOver(event, ${idx})"
+                 ondrop="onClipDrop(event, ${idx})"
+                 ondragend="onClipDragEnd()">
                 <div class="v-top">
-                    <span><b>#${idx + 1}</b> ${clip.type === 'video' ? '🎥 Video' : '🖼️ Image'}</span>
+                    <span><b>#${idx + 1}</b> ${clip.type === 'video' ? '🎥 Video' : '🖼️ Image'} <span style="color:#64748b;">⋮⋮</span></span>
                     <div class="v-actions">
-                        <button type="button" class="clip-btn" onclick="moveClip(${idx}, -1)" title="Move Left (Age)">◀</button>
-                        <button type="button" class="clip-btn" onclick="moveClip(${idx}, 1)" title="Move Right (Pore)">▶</button>
+                        <button type="button" class="clip-btn" onclick="moveClip(${idx}, -1)" title="Move Left">◀</button>
+                        <button type="button" class="clip-btn" onclick="moveClip(${idx}, 1)" title="Move Right">▶</button>
                         <button type="button" class="clip-btn dup" onclick="duplicateClip(${idx})" title="Duplicate">⧉</button>
-                        <button type="button" class="clip-btn" onclick="previewVisualItem(${idx})" title="Preview Effect">👁️</button>
+                        <button type="button" class="clip-btn" onclick="previewVisualItem(${idx})" title="Preview">👁️</button>
                         <button type="button" class="clip-btn del" onclick="visualClips.splice(${idx},1);renderVisualLane()" title="Remove">✕</button>
                     </div>
                 </div>
-                <div class="v-thumb" onclick="previewVisualItem(${idx})" title="Click to preview effect">
-                    ${clip.type === 'video' ? `<video src="${clip.url}" muted></video>` : `<img src="${clip.url}">`}
+                <div class="v-thumb"
+                     onmouseenter="handleThumbHoverEnter(${idx}, this)"
+                     onmouseleave="handleThumbHoverLeave(${idx}, this)"
+                     onclick="previewVisualItem(${idx})"
+                     title="Hover korle boro hobe + video cholbe">
+                    ${clip.type === 'video'
+                        ? `<video src="${clip.url}" muted loop playsinline style="${getCropStyle(clip.crop_mode)}"></video>`
+                        : `<img src="${clip.url}" style="${getCropStyle(clip.crop_mode)}">`}
                 </div>
                 <div class="v-name" title="${escapeHtml(clip.file.name)}">${escapeHtml(clip.file.name)}</div>
+
                 <div class="v-times">
                     <div>
                         <label>From (sec) <button type="button" class="snap-link" onclick="snapTime(${idx},'start_sec')">Set</button></label>
@@ -1056,8 +1267,32 @@
                 </div>
                 <div class="dur-badge" id="clip_dur_${idx}">${formatClipDur(clip.start_sec, clip.end_sec)}</div>
 
+                <div class="v-times">
+                    <div class="v-select-group">
+                        <label>✂️ Crop / Frame</label>
+                        <select onchange="visualClips[${idx}].crop_mode = this.value; renderVisualLane(); previewVisualItem(${idx});">
+                            <option value="fit" ${clip.crop_mode==='fit'?'selected':''}>Fit (Full View)</option>
+                            <option value="fill" ${clip.crop_mode==='fill'?'selected':''}>Fill Crop</option>
+                            <option value="center_zoom" ${clip.crop_mode==='center_zoom'?'selected':''}>Center Cut/Zoom</option>
+                            <option value="top_crop" ${clip.crop_mode==='top_crop'?'selected':''}>Top Focus</option>
+                            <option value="bottom_crop" ${clip.crop_mode==='bottom_crop'?'selected':''}>Bottom Focus</option>
+                        </select>
+                    </div>
+                    <div class="v-select-group">
+                        <label>⚡ Speed (Effect/Vid)</label>
+                        <select onchange="visualClips[${idx}].speed = this.value; previewVisualItem(${idx});">
+                            <option value="0.5" ${clip.speed==='0.5'?'selected':''}>0.5x (Slow)</option>
+                            <option value="0.75" ${clip.speed==='0.75'?'selected':''}>0.75x</option>
+                            <option value="1.0" ${clip.speed==='1.0'?'selected':''}>1.0x (Normal)</option>
+                            <option value="1.25" ${clip.speed==='1.25'?'selected':''}>1.25x</option>
+                            <option value="1.5" ${clip.speed==='1.5'?'selected':''}>1.5x (Fast)</option>
+                            <option value="2.0" ${clip.speed==='2.0'?'selected':''}>2.0x</option>
+                        </select>
+                    </div>
+                </div>
+
                 <div class="v-select-group">
-                    <label>🎞️ Clip Motion Effect</label>
+                    <label>🎞️ Clip Animation Effect</label>
                     <select onchange="visualClips[${idx}].effect = this.value; previewVisualItem(${idx});">
                         <option value="none" ${clip.effect==='none'?'selected':''}>None (Original)</option>
                         <option value="auto" ${clip.effect==='auto'?'selected':''}>Auto Ken Burns</option>
@@ -1077,16 +1312,117 @@
                         <option value="none" ${clip.transition==='none'?'selected':''}>None (Hard Cut)</option>
                         <option value="fade" ${clip.transition==='fade'?'selected':''}>Cinematic Fade</option>
                         <option value="dissolve" ${clip.transition==='dissolve'?'selected':''}>Cross Dissolve</option>
-                        <option value="zoom_through" ${clip.transition==='zoom_through'?'selected':''}>Zoom Through (Cinematic)</option>
+                        <option value="zoom_through" ${clip.transition==='zoom_through'?'selected':''}>Zoom Through</option>
                         <option value="wipeleft" ${clip.transition==='wipeleft'?'selected':''}>Whip Pan Left</option>
                         <option value="wiperight" ${clip.transition==='wiperight'?'selected':''}>Whip Pan Right</option>
-                        <option value="slide_up" ${clip.transition==='slide_up'?'selected':''}>Cinematic Slide Up</option>
-                        <option value="blur" ${clip.transition==='blur'?'selected':''}>Dream Blur Dissolve</option>
+                        <option value="slide_up" ${clip.transition==='slide_up'?'selected':''}>Slide Up</option>
+                        <option value="blur" ${clip.transition==='blur'?'selected':''}>Dream Blur</option>
                         <option value="flash" ${clip.transition==='flash'?'selected':''}>White Flash Cut</option>
                     </select>
                 </div>
+
+                <div class="v-times">
+                    <div>
+                        <label>✍️ Text</label>
+                        <input type="text" placeholder="Optional text" value="${escapeHtml(clip.clip_text || '')}"
+                               oninput="visualClips[${idx}].clip_text = this.value; refreshOverlayPreview();">
+                    </div>
+                    <div>
+                        <label>😀 Sticker</label>
+                        <input type="text" placeholder="✨ / 🔥" value="${escapeHtml(clip.clip_sticker || '')}"
+                               oninput="visualClips[${idx}].clip_sticker = this.value; refreshOverlayPreview();">
+                    </div>
+                </div>
             </div>
         `).join('');
+    }
+
+    // Save & Load Project Settings in Laptop Downloads
+    function saveProjectLocal() {
+        const projectData = {
+            saved_at: new Date().toISOString(),
+            settings: {
+                aspect_ratio: document.getElementById('aspect_ratio').value,
+                resolution: document.getElementById('resolution').value,
+                transition_type: document.getElementById('transition_type').value,
+                transition_duration: document.getElementById('transition_duration').value,
+                overlay_text: document.getElementById('overlay_text').value,
+                overlay_sticker: document.getElementById('overlay_sticker').value,
+                overlay_text_color: document.getElementById('overlay_text_color').value,
+                overlay_text_size: document.getElementById('overlay_text_size').value,
+                overlay_text_y: document.getElementById('overlay_text_y').value
+            },
+            clips: visualClips.map(c => ({
+                name: c.file.name,
+                type: c.type,
+                start_sec: c.start_sec,
+                end_sec: c.end_sec,
+                crop_mode: c.crop_mode,
+                speed: c.speed,
+                effect: c.effect,
+                transition: c.transition,
+                clip_text: c.clip_text,
+                clip_sticker: c.clip_sticker
+            }))
+        };
+        const blob = new Blob([JSON.stringify(projectData, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ai_video_studio_project_${Date.now()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        alert('💾 Project settings saved to Downloads!');
+    }
+
+    document.getElementById('projectLoadInput').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const data = JSON.parse(reader.result);
+                if (data.settings) {
+                    Object.entries(data.settings).forEach(([k, v]) => {
+                        const el = document.getElementById(k);
+                        if (el) el.value = v;
+                    });
+                }
+                if (Array.isArray(data.clips) && visualClips.length) {
+                    data.clips.forEach((savedClip, idx) => {
+                        if (visualClips[idx]) {
+                            Object.assign(visualClips[idx], {
+                                start_sec: savedClip.start_sec ?? '',
+                                end_sec: savedClip.end_sec ?? '',
+                                crop_mode: savedClip.crop_mode ?? 'fit',
+                                speed: savedClip.speed ?? '1.0',
+                                effect: savedClip.effect ?? 'none',
+                                transition: savedClip.transition ?? 'none',
+                                clip_text: savedClip.clip_text ?? '',
+                                clip_sticker: savedClip.clip_sticker ?? ''
+                            });
+                        }
+                    });
+                    renderVisualLane();
+                }
+                alert('📂 Project loaded! Media files gula ekbar attach kore nao.');
+            } catch (err) {
+                alert('❌ Invalid project file.');
+            }
+        };
+        reader.readAsText(f);
+        e.target.value = '';
+    });
+
+    function triggerFileDownload(href, filename) {
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = filename || 'ai_video_studio_output.mp4';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
     }
 
     async function renderFinalVideo() {
@@ -1096,7 +1432,7 @@
         sortClipsByTime();
         const btn = document.getElementById('renderBtn');
         btn.disabled = true;
-        btn.innerText = '⏳ Exporting MP4...';
+        btn.innerText = '⏳ Exporting...';
 
         try {
             const formData = new FormData();
@@ -1110,15 +1446,19 @@
                 if (clip.end_sec !== '') formData.append(`end_${idx}`, clip.end_sec);
                 formData.append(`effect_${idx}`, clip.effect || 'auto');
                 formData.append(`trans_${idx}`, clip.transition || 'none');
+                formData.append(`crop_${idx}`, clip.crop_mode || 'fit');
+                formData.append(`speed_${idx}`, clip.speed || '1.0');
+                formData.append(`text_${idx}`, clip.clip_text || '');
+                formData.append(`sticker_${idx}`, clip.clip_sticker || '');
             });
 
             const fields = [
                 'aspect_ratio', 'resolution', 'max_video_duration',
                 'transition_type', 'transition_duration',
-                'bgm_duration', 'bgm_start', 'voice_vol', 'bgm_vol',
-                'audio_fade_in', 'audio_fade_out', 'sfx_start', 'sfx_vol',
-                'subtitle_mode', 'subtitle_lang', 'subtitle_size',
-                'subtitle_color', 'custom_subtitles'
+                'bgm_start', 'voice_vol', 'bgm_vol',
+                'sfx_start', 'sfx_vol', 'subtitle_mode', 'custom_subtitles',
+                'overlay_text', 'overlay_sticker', 'overlay_text_color',
+                'overlay_text_size', 'overlay_text_y'
             ];
             fields.forEach(id => {
                 const el = document.getElementById(id);
@@ -1126,14 +1466,47 @@
             });
 
             const resp = await fetch('/upload', { method: 'POST', body: formData });
+            const contentType = resp.headers.get('content-type') || '';
+
+            if (!resp.ok) {
+                const errText = await resp.text();
+                throw new Error(`Server Error (${resp.status}): ${errText.slice(0, 180)}`);
+            }
+
+            if (contentType.includes('video/')) {
+                const blob = await resp.blob();
+                const dlUrl = URL.createObjectURL(blob);
+                triggerFileDownload(dlUrl, `ai_video_studio_${Date.now()}.mp4`);
+                alert('✅ Export complete! File laptop-er Downloads-e save hoye geche.');
+                btn.disabled = false;
+                btn.innerText = '🚀 Export to Downloads';
+                return;
+            }
+
+            if (contentType.includes('application/json')) {
+                const jsonRes = await resp.json();
+                if (jsonRes.download_url || jsonRes.video_url) {
+                    const url = jsonRes.download_url || jsonRes.video_url;
+                    triggerFileDownload(url, jsonRes.filename || 'ai_video_studio_output.mp4');
+                    alert('✅ Export ready! Downloads-e download shuru hoyeche.');
+                    btn.disabled = false;
+                    btn.innerText = '🚀 Export to Downloads';
+                    return;
+                }
+            }
+
             const htmlText = await resp.text();
+            const matchLink = htmlText.match(/href=["']([^"']*\.mp4[^"']*)/i);
+            if (matchLink && matchLink[1]) {
+                triggerFileDownload(matchLink[1], 'ai_video_studio_output.mp4');
+            }
             document.open();
             document.write(htmlText);
             document.close();
         } catch (err) {
-            alert('❌ Error: ' + err.message);
+            alert('❌ Export failed: ' + err.message + '\n\nTip: Server-e RAM kom thakle choto clip ba 720p use koro.');
             btn.disabled = false;
-            btn.innerText = '🚀 Export Final MP4';
+            btn.innerText = '🚀 Export to Downloads';
         }
     }
 </script>
