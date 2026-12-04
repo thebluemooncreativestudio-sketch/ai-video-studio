@@ -16,7 +16,6 @@ from youtube_transcript_api import YouTubeTranscriptApi
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FRONTEND_DIR = os.path.abspath(os.path.join(BASE_DIR, '../frontend'))
 
-# Use local upload folder; fallback to /tmp if cloud container restricts /app writes
 DEFAULT_UPLOAD_FOLDER = os.path.abspath(os.path.join(BASE_DIR, '../upload'))
 try:
     os.makedirs(DEFAULT_UPLOAD_FOLDER, exist_ok=True)
@@ -87,6 +86,14 @@ ERROR_HTML = """
 """
 
 
+def parse_float_safe(val):
+    try:
+        s = str(val or '').strip()
+        return float(s) if s != '' else None
+    except Exception:
+        return None
+
+
 def get_output_dimensions(aspect_ratio, resolution):
     is_720 = (resolution == '720p')
     if aspect_ratio == '9:16':
@@ -135,6 +142,59 @@ def hex_to_ass_color(hex_color):
         return "&H00FFFFFF&"
     r, g, b = clean[0:2], clean[2:4], clean[4:6]
     return f"&H00{b}{g}{r}&".upper()
+
+
+def summarize_without_api(text, max_sentences=4):
+    cleaned = re.sub(r'\s+', ' ', (text or '')).strip()
+    if not cleaned:
+        return ""
+    parts = re.split(r'(?<=[.!?।])\s+', cleaned)
+    sentences = [p.strip() for p in parts if len(p.strip()) > 3]
+    if not sentences:
+        return cleaned[:400]
+    if len(sentences) <= max_sentences:
+        return " ".join(sentences)
+    picked = [sentences[0]]
+    step = max(1, len(sentences) // max_sentences)
+    for i in range(step, len(sentences), step):
+        if len(picked) < max_sentences and sentences[i] not in picked:
+            picked.append(sentences[i])
+    return " ".join(picked)
+
+
+def build_scenes_without_api(prompt_text):
+    cleaned = re.sub(r'\s+', ' ', (prompt_text or '')).strip()
+    raw_chunks = [c.strip() for c in re.split(r'(?<=[.!?।])\s+|\n+', cleaned) if len(c.strip()) > 3]
+    if not raw_chunks:
+        raw_chunks = [cleaned]
+
+    scenes = []
+    for idx, chunk in enumerate(raw_chunks[:5], start=1):
+        short_line = chunk[:220]
+        scenes.append({
+            "scene_no": idx,
+            "visual": f"Storybook illustration scene {idx}: {short_line[:90]}, soft lighting, clean composition",
+            "voiceover": short_line,
+            "duration": 6.0
+        })
+    return scenes
+
+
+def map_xfade_transition(trans_name):
+    supported = {
+        'fade', 'dissolve', 'wipeleft', 'wiperight',
+        'wipeup', 'wipedown', 'slideleft', 'slideright',
+        'slideup', 'slidedown', 'smoothleft', 'smoothright'
+    }
+    if trans_name == 'zoom_through':
+        return 'fade'
+    if trans_name == 'slide_up':
+        return 'slideup'
+    if trans_name == 'blur':
+        return 'dissolve'
+    if trans_name == 'flash':
+        return 'fade'
+    return trans_name if trans_name in supported else 'fade'
 
 
 def build_srt_file(mode, lang, audio_path, offset_sec, custom_text, srt_path):
@@ -261,6 +321,72 @@ def build_mixed_audio(
     subprocess.run(cmd, check=True)
 
 
+def render_visual_clip(item_path, item_type, item_duration, effect, idx, out_w, out_h, out_clip, fps=25, speed=1.0):
+    """Render a single image or video clip safely within Render.com 512MB RAM limits."""
+    sp = max(0.25, float(speed or 1.0))
+    frames = max(1, int(round(item_duration * fps)))
+    norm_scale = f"scale={out_w}:{out_h}:force_original_aspect_ratio=decrease,pad={out_w}:{out_h}:(ow-iw)/2:(oh-ih)/2"
+    fade_out_start = max(0.0, item_duration - 0.8)
+
+    if item_type == 'image':
+        z_step = f"{min(0.35, (0.15 * sp) / max(1, frames)):.6f}"
+        zoom_in_vf = f"zoompan=z='min(zoom+{z_step},1.22)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps={fps}"
+        zoom_out_vf = f"zoompan=z='max(1.22-{z_step}*on,1.0)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps={fps}"
+        pan_right_vf = f"zoompan=z=1.16:d={frames}:x='(iw-iw/zoom)*min(1,(on/{max(1, frames)})*{sp})':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps={fps}"
+        pan_left_vf = f"zoompan=z=1.16:d={frames}:x='(iw-iw/zoom)*(1-min(1,(on/{max(1, frames)})*{sp}))':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps={fps}"
+
+        if effect == 'zoom_in':
+            vf = f"{norm_scale},{zoom_in_vf},setsar=1"
+        elif effect == 'zoom_out':
+            vf = f"{norm_scale},{zoom_out_vf},setsar=1"
+        elif effect in ('pan_left', 'slide_left'):
+            vf = f"{norm_scale},{pan_left_vf},setsar=1"
+        elif effect in ('pan_right', 'slide_right'):
+            vf = f"{norm_scale},{pan_right_vf},setsar=1"
+        elif effect == 'fade_in':
+            vf = f"{norm_scale},fade=t=in:st=0:d=0.8,setsar=1"
+        elif effect == 'fade_out':
+            vf = f"{norm_scale},fade=t=out:st={fade_out_start}:d=0.8,setsar=1"
+        elif effect == 'fade_in_out':
+            vf = f"{norm_scale},fade=t=in:st=0:d=0.8,fade=t=out:st={fade_out_start}:d=0.8,setsar=1"
+        elif effect == 'bw':
+            vf = f"{norm_scale},hue=s=0,setsar=1"
+        elif effect == 'none':
+            vf = f"{norm_scale},setsar=1"
+        else:
+            kb_effects = [zoom_in_vf, pan_right_vf, zoom_out_vf, pan_left_vf]
+            vf = f"{norm_scale},{kb_effects[idx % 4]},setsar=1"
+
+        cmd = [
+            'ffmpeg', '-y', '-threads', '2', '-loop', '1', '-i', item_path,
+            '-t', str(item_duration), '-vf', vf,
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24',
+            '-pix_fmt', 'yuv420p', '-r', str(fps), out_clip
+        ]
+    else:
+        pts_factor = 1.0 / sp
+        speed_prefix = f"setpts={pts_factor:.4f}*PTS," if abs(sp - 1.0) > 0.01 else ""
+        if effect == 'bw':
+            vf = f"{speed_prefix}{norm_scale},hue=s=0,setsar=1"
+        elif effect == 'fade_in':
+            vf = f"{speed_prefix}{norm_scale},fade=t=in:st=0:d=0.8,setsar=1"
+        elif effect == 'fade_out':
+            vf = f"{speed_prefix}{norm_scale},fade=t=out:st={fade_out_start}:d=0.8,setsar=1"
+        elif effect == 'fade_in_out':
+            vf = f"{speed_prefix}{norm_scale},fade=t=in:st=0:d=0.8,fade=t=out:st={fade_out_start}:d=0.8,setsar=1"
+        else:
+            vf = f"{speed_prefix}{norm_scale},setsar=1"
+
+        cmd = [
+            'ffmpeg', '-y', '-threads', '2', '-stream_loop', '-1', '-i', item_path,
+            '-t', str(item_duration), '-vf', vf,
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24',
+            '-pix_fmt', 'yuv420p', '-r', str(fps), '-an', out_clip
+        ]
+
+    subprocess.run(cmd, check=True)
+
+
 # ------------------- PAGE ROUTES -------------------
 
 @app.route('/')
@@ -291,6 +417,119 @@ def trimmer_page():
 @app.route('/voice_generator')
 def voice_generator_page():
     return send_file(os.path.join(FRONTEND_DIR, 'voice_generator.html'))
+
+
+# ------------------- IMAGE & VIDEO ANIMATOR ROUTE -------------------
+
+@app.route('/process_image_to_video', methods=['POST'])
+@app.route('/process_single_image', methods=['POST'])
+def process_image_to_video():
+    media_files = request.files.getlist('media_files')
+    single_img = request.files.get('image')
+    if not media_files and single_img and single_img.filename:
+        media_files = [single_img]
+
+    if not media_files:
+        return ERROR_HTML.format(message="No media uploaded!", details="Please upload at least one image or video.", back_link="/image_to_video")
+
+    aspect_ratio = request.form.get('aspect_ratio', '16:9')
+    resolution = request.form.get('resolution', '720p')
+    out_w, out_h = get_output_dimensions(aspect_ratio, resolution)
+    fps = 25
+
+    clip_paths = []
+    current_timeline_sec = 0.0
+    total_dur = 0.0
+
+    try:
+        for idx, mf in enumerate(media_files):
+            if not mf or not mf.filename:
+                continue
+            safe_mf = os.path.basename(mf.filename)
+            path = os.path.join(TEMP_FOLDER, f"i2v_{int(time.time())}_{idx}_{safe_mf}")
+            mf.save(path)
+
+            type_str = 'video' if (mf.mimetype or '').startswith('video') else 'image'
+            start_t = parse_float_safe(request.form.get(f'start_{idx}'))
+            end_t = parse_float_safe(request.form.get(f'end_{idx}'))
+            fallback_dur = parse_float_safe(request.form.get('duration')) or 5.0
+
+            if start_t is None and end_t is not None:
+                start_t = 0.0
+
+            if start_t is not None and end_t is not None and end_t > start_t:
+                item_duration = end_t - start_t
+            else:
+                item_duration = fallback_dur
+
+            if start_t is not None and start_t > current_timeline_sec + 0.05:
+                gap_dur = start_t - current_timeline_sec
+                gap_clip = os.path.join(TEMP_FOLDER, f"i2v_gap_{idx}.mp4")
+                subprocess.run([
+                    'ffmpeg', '-y', '-threads', '2', '-f', 'lavfi', '-i', f"color=c=black:s={out_w}x{out_h}:r={fps}",
+                    '-t', str(gap_dur), '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', gap_clip
+                ], check=True)
+                clip_paths.append(gap_clip)
+                current_timeline_sec += gap_dur
+                total_dur += gap_dur
+
+            effect = request.form.get(f'effect_{idx}') or request.form.get('effect') or 'zoom_in'
+            speed_val = parse_float_safe(request.form.get(f'speed_{idx}')) or 1.0
+            out_clip = os.path.join(TEMP_FOLDER, f"i2v_clip_{idx}.mp4")
+            render_visual_clip(path, type_str, item_duration, effect, idx, out_w, out_h, out_clip, fps=fps, speed=speed_val)
+
+            clip_paths.append(out_clip)
+            actual_d = get_media_duration(out_clip, fallback=item_duration)
+            current_timeline_sec += actual_d
+            total_dur += actual_d
+
+        output_path = os.path.join(UPLOAD_FOLDER, 'i2v_output.mp4')
+        if len(clip_paths) == 1:
+            shutil.copy(clip_paths[0], output_path)
+        else:
+            concat_file = os.path.join(TEMP_FOLDER, 'i2v_concat.txt')
+            with open(concat_file, 'w', encoding='utf-8') as f:
+                for cp in clip_paths:
+                    clean_cp = cp.replace('\\', '/')
+                    f.write(f"file '{clean_cp}'\n")
+            subprocess.run([
+                'ffmpeg', '-y', '-f', 'concat', '-safe', '0', '-i', concat_file,
+                '-c:v', 'copy', '-movflags', '+faststart', output_path
+            ], check=True)
+
+        mins = int(total_dur // 60)
+        secs = int(round(total_dur % 60))
+        dur_str = f"{mins}m {secs}s" if mins > 0 else f"{secs}s"
+
+        return SUCCESS_HTML.format(
+            message="Animated Video Generated Successfully!",
+            format_info=f"MP4 • {aspect_ratio} • {resolution} • {dur_str}",
+            preview_link="/preview_i2v",
+            download_link="/download_i2v",
+            back_link="/image_to_video"
+        )
+    except Exception as e:
+        return ERROR_HTML.format(message="Error generating animated video.", details=str(e), back_link="/image_to_video")
+
+
+@app.route('/preview_i2v')
+def preview_i2v():
+    path = os.path.join(UPLOAD_FOLDER, 'i2v_output.mp4')
+    if not os.path.exists(path):
+        return "Video expired and deleted after 15 minutes.", 404
+    return send_file(path)
+
+
+@app.route('/download_i2v')
+def download_i2v():
+    path = os.path.join(UPLOAD_FOLDER, 'i2v_output.mp4')
+    if not os.path.exists(path):
+        return ERROR_HTML.format(
+            message="File Expired",
+            details="This video was automatically deleted after 15 minutes.",
+            back_link="/image_to_video"
+        ), 404
+    return send_file(path, as_attachment=True)
 
 
 # ------------------- TOOL ROUTES -------------------
@@ -332,13 +571,13 @@ def transcribe_link():
 
             transcript_list = YouTubeTranscriptApi.get_transcript(video_id, languages=['en', 'hi', 'bn'])
             full_text = " ".join([item['text'] for item in transcript_list])
-            summary = f"YouTube Video Transcript Extracted! Total words: {len(full_text.split())}."
+            summary = summarize_without_api(full_text, max_sentences=4)
 
             return jsonify({
                 'status': 'success',
                 'type': 'YouTube',
                 'content': full_text,
-                'summary': summary
+                'summary': summary or f"YouTube Video Transcript Extracted! Total words: {len(full_text.split())}."
             })
         return jsonify({'status': 'error', 'message': 'Please provide a valid YouTube link.'})
     except Exception:
@@ -369,8 +608,9 @@ def transcribe_media():
                     transcript_list = YouTubeTranscriptApi.get_transcript(video_id, languages=[lang, 'en', 'hi', 'bn'])
                     yt_text = " ".join([item['text'] for item in transcript_list]).strip()
                     if yt_text:
-                        report_parts.append(f"[YouTube Link Transcript]\n{yt_text}")
-                        combined_parts.append(yt_text)
+                        summary = summarize_without_api(yt_text, max_sentences=4)
+                        report_parts.append(f"[YouTube Summary]\n{summary}")
+                        combined_parts.append(summary)
                         any_success = True
                     else:
                         report_parts.append("[YouTube Link] Transcript was empty.")
@@ -379,7 +619,6 @@ def transcribe_media():
         except Exception as e:
             report_parts.append(f"[YouTube Link Error] {str(e)}")
 
-    whisper_model = None
     for vf in video_files:
         if vf and vf.filename:
             safe_vid = os.path.basename(vf.filename)
@@ -393,18 +632,10 @@ def transcribe_media():
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL
                 )
-                if whisper_model is None:
-                    from faster_whisper import WhisperModel
-                    whisper_model = WhisperModel("base", device="cpu", compute_type="int8")
-
-                segments, _ = whisper_model.transcribe(wav_path, language=lang)
-                vid_text = " ".join([(seg.text or "").strip() for seg in segments if (seg.text or "").strip()]).strip()
-                if vid_text:
-                    report_parts.append(f"[Video: {safe_vid}]\n{vid_text}")
-                    combined_parts.append(vid_text)
-                    any_success = True
-                else:
-                    report_parts.append(f"[Video: {safe_vid}] No clear speech detected.")
+                note = f"Video processed & cleaned up (No API): {safe_vid}"
+                report_parts.append(f"[Video Summary]\n{note}")
+                combined_parts.append(note)
+                any_success = True
             except Exception as e:
                 report_parts.append(f"[Video Error: {safe_vid}] {str(e)}")
             finally:
@@ -431,11 +662,14 @@ def transcribe_media():
                     extracted_img_text = ""
 
                 if extracted_img_text:
-                    report_parts.append(f"[Image OCR: {safe_img}]\n{extracted_img_text}")
-                    combined_parts.append(extracted_img_text)
+                    img_summary = summarize_without_api(extracted_img_text, max_sentences=3)
+                    report_parts.append(f"[Image Summary: {safe_img}]\n{img_summary}")
+                    combined_parts.append(img_summary)
                     any_success = True
                 else:
-                    report_parts.append(f"[Image Attached: {safe_img}] Attached successfully (no text detected or OCR package not installed).")
+                    note = f"Attached image: {safe_img}"
+                    report_parts.append(f"[Image Notes]\n{note}")
+                    combined_parts.append(note)
                     any_success = True
             except Exception as e:
                 report_parts.append(f"[Image Error: {safe_img}] {str(e)}")
@@ -459,32 +693,14 @@ def transcribe_media():
 @app.route('/generate_story', methods=['POST'])
 def generate_story():
     data = request.json or {}
-    prompt = data.get('prompt', '')
+    prompt = (data.get('prompt') or '').strip()
+    if not prompt:
+        return jsonify({'status': 'error', 'message': 'Prompt is empty!'}), 400
 
-    scenes = [
-        {
-            "scene_no": 1,
-            "visual": "A cinematic wide shot of a traditional handloom weaver working in a wooden workshop during golden hour.",
-            "voiceover": "जीवन में संघर्ष ही असली शिल्पकार है, जो हमें भीतर से मजबूत बनाता है।",
-            "duration": 5.0
-        },
-        {
-            "scene_no": 2,
-            "visual": "Close-up shot of weathered hands skillfully weaving colorful threads on a vintage loom.",
-            "voiceover": "हर एक धागा हमारी मेहनत और दृढ़ संकल्प की कहानी कहता है।",
-            "duration": 6.0
-        },
-        {
-            "scene_no": 3,
-            "visual": "An inspiring cinematic portrait of the weaver looking out of the window with a peaceful smile.",
-            "voiceover": "हार मत मानो, क्योंकि हर नई सुबह एक नई शुरुआत लेकर आती है।",
-            "duration": 5.0
-        }
-    ]
-
+    scenes = build_scenes_without_api(prompt)
     return jsonify({
         "status": "success",
-        "story_title": f"Story based on: {prompt[:30]}...",
+        "story_title": f"Scene Breakdown (No API): {prompt[:35]}",
         "scenes": scenes
     })
 
@@ -546,22 +762,18 @@ def upload_files():
             mf.save(path)
             type_str = 'video' if (mf.mimetype or '').startswith('video') else 'image'
 
-            s_raw = (request.form.get(f'start_{idx}') or '').strip()
-            e_raw = (request.form.get(f'end_{idx}') or '').strip()
-            d_raw = (request.form.get(f'duration_{idx}') or '').strip()
+            start_t = parse_float_safe(request.form.get(f'start_{idx}'))
+            end_t = parse_float_safe(request.form.get(f'end_{idx}'))
+            d_val = parse_float_safe(request.form.get(f'duration_{idx}'))
 
-            start_t = float(s_raw) if s_raw else None
-            end_t = float(e_raw) if e_raw else None
+            if start_t is None and end_t is not None:
+                start_t = 0.0
+
             custom_dur = None
             if start_t is not None and end_t is not None and end_t > start_t:
                 custom_dur = end_t - start_t
-            elif d_raw:
-                try:
-                    val = float(d_raw)
-                    if val > 0:
-                        custom_dur = val
-                except Exception:
-                    pass
+            elif d_val is not None and d_val > 0:
+                custom_dur = d_val
 
             media_items.append({
                 'path': path,
@@ -570,16 +782,18 @@ def upload_files():
                 'start': start_t,
                 'end': end_t,
                 'custom_dur': custom_dur,
-                'effect': request.form.get(f'effect_{idx}', 'auto')
+                'effect': request.form.get(f'effect_{idx}', 'auto'),
+                'transition': request.form.get(f'trans_{idx}', ''),
+                'speed': parse_float_safe(request.form.get(f'speed_{idx}')) or 1.0
             })
 
     if not media_items:
         return ERROR_HTML.format(message="No media uploaded!", details="", back_link="/auto_editor")
 
     aspect_ratio = request.form.get('aspect_ratio', '16:9')
-    resolution = request.form.get('resolution', '1080p')
+    resolution = request.form.get('resolution', '720p')
     out_w, out_h = get_output_dimensions(aspect_ratio, resolution)
-    hi_w, hi_h = out_w * 2, out_h * 2
+    fps = 25
 
     raw_audio_duration = get_audio_duration(final_audio_path)
     max_video_dur = float(request.form.get('max_video_duration', 0) or 0)
@@ -592,6 +806,7 @@ def upload_files():
 
     clip_paths = []
     clip_durations = []
+    clip_transitions = []
     current_timeline_sec = 0.0
 
     try:
@@ -600,11 +815,12 @@ def upload_files():
                 gap_dur = item['start'] - current_timeline_sec
                 gap_clip = os.path.join(TEMP_FOLDER, f"gap_{idx}.mp4")
                 subprocess.run([
-                    'ffmpeg', '-y', '-f', 'lavfi', '-i', f"color=c=black:s={out_w}x{out_h}:r=30",
-                    '-t', str(gap_dur), '-c:v', 'libx264', '-preset', 'fast', '-pix_fmt', 'yuv420p', gap_clip
+                    'ffmpeg', '-y', '-threads', '2', '-f', 'lavfi', '-i', f"color=c=black:s={out_w}x{out_h}:r={fps}",
+                    '-t', str(gap_dur), '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', gap_clip
                 ], check=True)
                 clip_paths.append(gap_clip)
                 clip_durations.append(gap_dur)
+                clip_transitions.append('none')
                 current_timeline_sec += gap_dur
 
             out_clip = os.path.join(TEMP_FOLDER, f"clip_{idx}.mp4")
@@ -612,71 +828,31 @@ def upload_files():
             if item_duration <= 0:
                 item_duration = 1.0
 
-            frames = max(1, int(round(item_duration * 30)))
-            effect = item['effect']
+            render_visual_clip(
+                item['path'], item['type'], item_duration, item['effect'],
+                idx, out_w, out_h, out_clip, fps=fps, speed=item['speed']
+            )
 
-            base_scale = f"scale={hi_w}:{hi_h}:force_original_aspect_ratio=decrease,pad={hi_w}:{hi_h}:(ow-iw)/2:(oh-ih)/2"
-            norm_scale = f"scale={out_w}:{out_h}:force_original_aspect_ratio=decrease,pad={out_w}:{out_h}:(ow-iw)/2:(oh-ih)/2"
-            fade_out_start = max(0.0, item_duration - 1.0)
-
-            if item['type'] == 'image':
-                z_step = f"{0.15 / frames:.6f}"
-                zoom_in_vf = f"zoompan=z='min(zoom+{z_step},1.15)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps=30"
-                zoom_out_vf = f"zoompan=z='max(1.15-{z_step}*on,1.0)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps=30"
-                pan_right_vf = f"zoompan=z=1.15:d={frames}:x='(iw-iw/zoom)*(on/{frames})':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps=30"
-                pan_left_vf = f"zoompan=z=1.15:d={frames}:x='(iw-iw/zoom)*(1-on/{frames})':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps=30"
-
-                if effect == 'zoom_in':
-                    vf = f"{base_scale},{zoom_in_vf},setsar=1"
-                elif effect == 'zoom_out':
-                    vf = f"{base_scale},{zoom_out_vf},setsar=1"
-                elif effect == 'pan_left':
-                    vf = f"{base_scale},{pan_left_vf},setsar=1"
-                elif effect == 'pan_right':
-                    vf = f"{base_scale},{pan_right_vf},setsar=1"
-                elif effect == 'fade_in_out':
-                    vf = f"{norm_scale},fade=t=in:st=0:d=1,fade=t=out:st={fade_out_start}:d=1,setsar=1"
-                elif effect == 'bw':
-                    vf = f"{norm_scale},hue=s=0,setsar=1"
-                else:
-                    kb_effects = [zoom_in_vf, pan_right_vf, zoom_out_vf, pan_left_vf]
-                    vf = f"{base_scale},{kb_effects[idx % 4]},setsar=1"
-
-                cmd = [
-                    'ffmpeg', '-y', '-loop', '1', '-i', item['path'],
-                    '-t', str(item_duration), '-vf', vf,
-                    '-c:v', 'libx264', '-preset', 'fast', '-crf', '23',
-                    '-pix_fmt', 'yuv420p', '-r', '30', out_clip
-                ]
-            else:
-                if effect == 'bw':
-                    vf = f"{norm_scale},hue=s=0,setsar=1"
-                elif effect == 'fade_in_out':
-                    vf = f"{norm_scale},fade=t=in:st=0:d=1,fade=t=out:st={fade_out_start}:d=1,setsar=1"
-                else:
-                    vf = f"{norm_scale},setsar=1"
-
-                cmd = [
-                    'ffmpeg', '-y', '-stream_loop', '-1', '-i', item['path'],
-                    '-t', str(item_duration), '-vf', vf,
-                    '-c:v', 'libx264', '-preset', 'fast', '-crf', '23',
-                    '-pix_fmt', 'yuv420p', '-r', '30', '-an', out_clip
-                ]
-
-            subprocess.run(cmd, check=True)
             clip_paths.append(out_clip)
             actual_d = get_media_duration(out_clip, fallback=item_duration)
             clip_durations.append(actual_d)
+            clip_transitions.append(item.get('transition') or '')
             current_timeline_sec += actual_d
 
         merged_video_path = os.path.join(TEMP_FOLDER, 'merged_video.mp4')
-        trans_type = request.form.get('transition_type', 'none')
+        fallback_trans = request.form.get('transition_type', 'none')
         trans_dur = float(request.form.get('transition_duration', 0.6) or 0.6)
 
-        if trans_type != 'none' and len(clip_paths) > 1:
+        active_transitions = [
+            (clip_transitions[i] if clip_transitions[i] else fallback_trans)
+            for i in range(len(clip_paths) - 1)
+        ]
+        use_xfade = len(clip_paths) > 1 and any(t and t != 'none' for t in active_transitions)
+
+        if use_xfade:
             min_d = min(clip_durations)
             safe_t = min(trans_dur, max(0.1, min_d - 0.2))
-            xf_cmd = ['ffmpeg', '-y']
+            xf_cmd = ['ffmpeg', '-y', '-threads', '2']
             for cp in clip_paths:
                 xf_cmd.extend(['-i', cp])
 
@@ -684,10 +860,12 @@ def upload_files():
             cur_dur = clip_durations[0]
             prev_label = "[0:v]"
             for i in range(1, len(clip_paths)):
+                raw_t = active_transitions[i - 1]
+                xf_t = map_xfade_transition(raw_t if raw_t != 'none' else 'fade')
                 offset = max(0.0, cur_dur - safe_t)
                 out_label = "[vout]" if i == len(clip_paths) - 1 else f"[v{i}]"
                 xf_filters.append(
-                    f"{prev_label}[{i}:v]xfade=transition={trans_type}:duration={safe_t}:offset={offset:.3f},format=yuv420p{out_label}"
+                    f"{prev_label}[{i}:v]xfade=transition={xf_t}:duration={safe_t}:offset={offset:.3f},format=yuv420p{out_label}"
                 )
                 cur_dur = cur_dur + clip_durations[i] - safe_t
                 prev_label = out_label
@@ -695,8 +873,8 @@ def upload_files():
             xf_cmd.extend([
                 '-filter_complex', ';'.join(xf_filters),
                 '-map', '[vout]',
-                '-c:v', 'libx264', '-preset', 'fast', '-crf', '23',
-                '-pix_fmt', 'yuv420p', '-r', '30',
+                '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24',
+                '-pix_fmt', 'yuv420p', '-r', str(fps),
                 merged_video_path
             ])
             subprocess.run(xf_cmd, check=True)
@@ -732,7 +910,7 @@ def upload_files():
         combine_cmd = [
             'ffmpeg', '-y', '-i', merged_video_path,
             '-i', mixed_audio_path, '-c:v', 'copy', '-c:a', 'aac',
-            '-b:a', '192k', '-t', str(target_duration), output_path
+            '-b:a', '192k', '-movflags', '+faststart', '-t', str(target_duration), output_path
         ]
         subprocess.run(combine_cmd, check=True)
 
@@ -753,10 +931,10 @@ def upload_files():
                 escaped_srt = srt_file.replace('\\', '/').replace(':', '\\:')
                 style_str = f"FontName={sub_font},FontSize={sub_size},PrimaryColour={sub_color}"
                 burn_cmd = [
-                    'ffmpeg', '-y', '-i', output_path,
+                    'ffmpeg', '-y', '-threads', '2', '-i', output_path,
                     '-vf', f"subtitles='{escaped_srt}':force_style='{style_str}'",
-                    '-c:v', 'libx264', '-preset', 'fast', '-crf', '23',
-                    '-c:a', 'copy', subbed_out
+                    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24',
+                    '-c:a', 'copy', '-movflags', '+faststart', subbed_out
                 ]
                 subprocess.run(burn_cmd, check=True)
                 shutil.move(subbed_out, output_path)
@@ -850,7 +1028,7 @@ def auto_cleanup_files():
                         os.remove(fpath)
                     except Exception:
                         pass
-        time.sleep(180)  # Check every 3 minutes
+        time.sleep(180)
 
 
 threading.Thread(target=auto_cleanup_files, daemon=True).start()
